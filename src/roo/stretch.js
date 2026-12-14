@@ -10,7 +10,7 @@ export function drawHead({ ctx, print, path, swatch }, { seat, lift, lean }, x, 
     ctx.translate(x, y)
     ctx.rotate(tilt)
     ctx.translate(-302, -192)
-    print('sitting', 'M236 192L261 156Q194 132 190 84L184 26Q233 50 266 90L271 24Q324 78 306 141Q338 142 349 170Q356 194 383 207Q405 208 395 223Q372 253 289 228Q243 219 236 192')
+    print('sitting', 'M249 185L265 156Q194 132 190 84L184 26Q233 50 266 90L271 24Q324 78 306 141Q338 142 349 170Q356 194 383 207Q405 208 395 223Q372 253 289 228Q251 206 249 185')
     ctx.restore()
     return
   }
@@ -20,7 +20,7 @@ export function drawHead({ ctx, print, path, swatch }, { seat, lift, lean }, x, 
     ctx.translate(x, y)
     ctx.rotate(tilt)
     ctx.translate(-343, -146)
-    print('standing', 'M281 174Q295 138 309 124C244 109 247 83 232 21Q277 36 306 68L308 18Q356 53 346 109Q379 104 391 133Q396 145 423 154Q444 155 425 173Q396 199 342 181Q316 170 281 174Z')
+    print('standing', 'M301 152L309 124C244 109 247 83 232 21Q277 36 306 68L308 18Q356 53 346 109Q379 104 391 133Q396 145 423 154Q444 155 425 173Q396 199 342 181Q313 171 301 152Z')
     ctx.restore()
     return
   }
@@ -57,7 +57,7 @@ export function drawHead({ ctx, print, path, swatch }, { seat, lift, lean }, x, 
     const scale = .942 + .058*seat + .045*lift
     ctx.scale(scale, scale)
     ctx.translate(-302, -192)
-    print('sitting', 'M235 196Q254 136 304 141Q338 142 349 170Q356 194 383 207Q405 208 395 223Q372 253 289 228Q243 219 235 196')
+    print('sitting', 'M249 185Q254 136 304 141Q338 142 349 170Q356 194 383 207Q405 208 395 223Q372 253 289 228Q251 206 249 185')
     if (lift > .24) {
       ctx.globalAlpha = ease(.24, .4, lift)
       path('M299 171Q324 169 348 188Q333 204 312 185Z', swatch('sitting', 43, 532, 37, 55))
@@ -75,20 +75,29 @@ export function drawHead({ ctx, print, path, swatch }, { seat, lift, lean }, x, 
   ear(false)
 }
 
-// Attach each printed upper arm and forearm to its two joints. Keep the
-// outlines, highlights and elbow creases that were painted on the sleeve.
-function arm({ ctx, path, oval, print, swatch }, root, elbow, hand, lift, far) {
+// Align the original brush strokes along each moving bone. The forearm
+// pivots independently of the shoulder as Roo reaches for the band.
+function arm({ ctx, path, oval, print, swatch, gradient }, root, elbow, hand, { seat, lift }, far) {
   const fur = swatch('sitting', 43, 532, 37, 55)
-  const radius = far ? 14 : 18 - 3*lift
+  const radius = far ? 12 : 15 + 2*seat - 2*lift
   const [ex, ey] = elbow
   const [hx, hy] = hand
   const [sx, sy] = root
   path(`M${sx} ${sy}L${ex} ${ey}L${hx} ${hy}`, null, fur, 21)
   oval(ex, ey, radius-1, radius-1, fur)
-  if (!far) oval(sx, sy, 25, 28, fur)
 
-  function segment(panel, from, to, start, end, mask) {
+  function stamp(panel, start, end, mask, length, width, opacity) {
     const dx = end[0] - start[0], dy = end[1] - start[1]
+    ctx.save()
+    ctx.globalAlpha = opacity
+    ctx.scale(length / Math.hypot(dx, dy), width)
+    ctx.rotate(-Math.atan2(dy, dx))
+    ctx.translate(-start[0], -start[1])
+    print(panel, mask)
+    ctx.restore()
+  }
+
+  function segment(panel, from, to, start, end, mask, width = 1, opacity = 1) {
     const axis = Math.atan2(to[1]-from[1], to[0]-from[0])
     const length = Math.hypot(to[0]-from[0], to[1]-from[1])
     ctx.save()
@@ -100,34 +109,62 @@ function arm({ ctx, path, oval, print, swatch }, root, elbow, hand, lift, far) {
     if (reverse) {
       ctx.rotate(-reverse)
       ctx.translate(-length, 0)
-      const reach = 25 + ease(.58, .92, lift)*46
-      ctx.clip(new Path2D(`M0 -43H210V43H0Q${-reach*1.35} 18 ${-reach} 0Q${-reach} -23 0 -43`))
     }
-    ctx.scale(length / Math.hypot(dx, dy), 1)
-    ctx.rotate(-Math.atan2(dy, dx))
-    ctx.translate(-start[0], -start[1])
-    print(panel, mask)
+    stamp(panel, start, end, mask, length, width, opacity)
     ctx.restore()
   }
 
   if (far) {
-    segment('grip', root, elbow, [413,225], [443,150],
-      'M393 209L436 135L456 151L434 233Q403 233 393 209Z')
-    segment('grip', elbow, hand, [443,150], [473,57],
-      'M426 154L458 75L479 71L453 161Q437 153 426 161')
+    segment('break', root, elbow, [413,225], [443,148],
+      'M393 211Q412 177 430 137L455 146L434 237Q412 217 393 211Z')
+    segment('break', elbow, hand, [443,148], [473,57],
+      'M421 157Q441 117 458 75L477 71L451 164Q436 149 421 157')
     return
   }
 
-  if (lift < .55) {
-    segment('sitting', root, elbow, [225,322], [248,418],
-      'M199 319C207 286 232 284 250 306Q263 324 269 401L249 435Q237 438 231 417Q215 370 204 328L199 335Z')
+  // In shoulder space the elbow is at (100, 0). The round shoulder rolls
+  // under the strap as the arm rises, gradually exposing the armpit crease.
+  const roll = ease(.48, 1, lift)
+  const width = lerp(.86 + .11*seat, 1, roll)
+  const turn = ease(.38, .72, lift)
+  const cap = -30 - 13*roll
+  ctx.save()
+  ctx.translate(sx, sy)
+  ctx.rotate(Math.atan2(ey-sy, ex-sx))
+  ctx.scale(Math.hypot(ex-sx, ey-sy) / 100, width)
+  const upper = new Path2D(`M100 15 Q58 19 17 ${22+7*roll}
+    C-8 ${25+5*roll} ${cap} ${21-22*roll} ${cap} ${-1-44*roll}
+    C${-30+20*roll} -19 ${-12+23*roll} -26 18 -25
+    Q70 -22 100 ${-19+6*roll} Q118 0 100 15`)
+  ctx.clip(upper)
+  ctx.fillStyle = fur
+  ctx.fill(upper)
+  if (turn < 1) {
+    stamp('sitting', [228,323], [248,418],
+      'M203 314C212 288 231 287 245 306Q255 319 259 352L268 402L254 432Q238 438 231 417L209 344Q200 325 203 314Z',
+      100, 1, 1 - turn)
+  }
+  if (turn > 0) {
+    stamp('grip', [328,249], [220,179],
+      'M210 190L228 168Q278 189 326 213C348 226 375 281 349 318Q330 270 210 190Z',
+      100, 1, turn)
+  }
+  // The narrow dark crease and the rim light separate the arm from the
+  // flank. Both turn out of sight when the shoulder opens.
+  ctx.globalAlpha = 1 - turn
+  path('M7 20Q31 22 85 16Q55 13 7 20', '#541802ec')
+  path('M-16 -23C13 -23 47 -22 81 -18L77 -24L-16 -28Z',
+    gradient(0, -25, 0, 7, '#ffd378', '#ffac3599', '#ff932000'))
+  ctx.restore()
+
+  if (turn < 1) {
     segment('sitting', elbow, hand, [248,418], [382,397],
-      'M235 423Q243 395 270 398Q315 399 369 386L383 406C327 421 277 438 246 438Q236 437 235 423')
-  } else {
-    segment('grip', root, elbow, [328,249], [220,179],
-      'M209 190L227 167L327 213Q369 259 351 310Q327 275 209 190')
+      'M235 423Q243 395 270 398Q315 399 369 386L383 406C327 421 277 438 246 438Q236 437 235 423',
+      .9 + .1*seat, 1 - turn)
+  }
+  if (turn > 0) {
     segment('grip', elbow, hand, [220,179], [118,121],
-      'M224 197L131 144L142 122Q192 151 232 168Z')
+      'M224 197L131 144L142 122Q192 151 232 168Z', 1, turn)
   }
 }
 
@@ -190,7 +227,8 @@ function paw({ ctx, print }, [x, y], grip, lift, far) {
   ctx.restore()
 }
 
-export function drawArms(pen, { seat, stretch, lean, lift }, shoulder, top, torso, head) {
+export function drawArms(pen, pose, shoulder, top, torso, head) {
+  const { seat, stretch, lean, lift } = pose
   const fetch = ease(0, .28, stretch)
   const grip = ease(.16, .27, stretch)
   const sweep = Math.sin(lift * Math.PI)
@@ -203,11 +241,12 @@ export function drawArms(pen, { seat, stretch, lean, lift }, shoulder, top, tors
   const keys = 302 + 97 * ease(.02, .98, seat) - reach
   const left = joint(438-56*seat, keys, shoulder+42, top+71, 118-10*tug,121-5*tug, -35,-18)
   const right = joint(462-52*seat, keys-1, shoulder+107,top+63, 473+9*tug,57-6*tug, 57,-17)
-  const elbow = joint(315-67*seat, 334+84*seat-lean*12, shoulder-25,top+93, 220,179, -41,28)
+  // Carry the elbow forward with the shoulder as Roo leans over the desk.
+  const elbow = joint(315-67*seat+12*lean, 334+84*seat+3*lean, shoulder-25,top+93, 220,179, -41,28)
   const farElbow = joint(373-65*seat, 320+79*seat-reach, shoulder+82,top+105, 443,148, 67,11)
-  arm(pen, [shoulder+53+32*lift, top+20-44*lift], farElbow, right, lift, true)
+  arm(pen, [shoulder+53+32*lift, top+20-44*lift], farElbow, right, pose, true)
   torso()
-  arm(pen, [shoulder,top], elbow, left, lift, false)
+  arm(pen, [shoulder+2*seat,top+(7*fetch-3)*(1-lift)], elbow, left, pose, false)
   // The band passes behind the muzzle and in front of the far ear.
   head(() => {
     if (grip === 0) return

@@ -29,8 +29,10 @@ function tail({ ctx, path, gradient, swatch }, { seat, step, lean }, x, y) {
   path(outline, swatch('sitting', 43, 532, 37, 55))
   ctx.clip(new Path2D(outline))
   path(outline, gradient(bend, 457, 144, 130, '#8f2f08ad', '#e5690800', '#91240180'))
-  path(outline, null, '#95300242', 11)
-  path(outline, null, '#8d2b03a6', 3)
+  // The cast shadow travels with the trousers at the base of the tail.
+  path(outline, gradient(x, y+94, -65, -12, '#7b21019c', '#9d28003d', '#a8380100'))
+  path(outline, null, '#9530022a', 11)
+  path(outline, null, '#8d2b0359', 3)
   path(`M${tip+25-37*curl} ${end-2-5*curl} ${edge}`, null, '#6d260aba', 6)
   ctx.restore()
 }
@@ -119,37 +121,104 @@ function legs(pen, { seat, step, lean }, x, y, waist) {
   cuff(pen, ankle-5, hem-2, angle * .46, width+4)
 }
 
-function overalls({ ctx, path, gradient, swatch, print }, pose, x, y, waist, shoulder, top, headX, headY) {
+function drawNeck({ ctx, path, gradient, swatch }, { seat, lift }, { x, y, waist, shoulder, top, headX, headY, bib, button, side }) {
+  const jaw = headX - 18 - 12*seat + 35*lift
+  const chin = headY + 24 + 11*lift
+  const collar = top - 35 - 4*lift
+  const throat = shoulder + 21 + 4*seat + 16*lift
+  const edge = throat + 18 + 4*seat + 18*lift
+  const back = shoulder - 26 - 5*seat + 28*lift
+  const nape = `M${headX-27-10*seat} ${headY-33}
+    C${headX-54-16*seat+12*lift} ${headY+8} ${back+2} ${top-64} ${back} ${top-18}`
+  const fur = `${nape}
+    Q${shoulder-26+43*lift} ${top+50} ${x+9*lift} ${y}
+    L${waist-4} ${y} Q${side+13} ${button} ${side-9} ${button}
+    L${throat} ${collar} L${jaw+8} ${chin-6}Z`
+  path(fur, swatch('sitting', 43, 532, 37, 55))
+  path(fur, gradient(back-6, top-18, 60, 17-28*lift+7*seat, '#9d2907bf', '#e7660644', '#ff981abe'))
+  ctx.save()
+  ctx.clip(new Path2D(fur))
+  path(nape, null, '#80250183', 7)
+  path(fur, gradient(jaw, chin-2, 0, 40, '#a1330091', '#bb4c0000'))
+  ctx.restore()
+
+  // Follow the underside of the muzzle down to the bib. Use the actual
+  // golden fur from each neck, including the warmer tint when Roo sits.
+  const chest = `M${jaw+6} ${chin-13}
+    C${jaw-19+9*lift} ${chin+15} ${throat-7-6*lift} ${collar-25} ${throat} ${collar}
+    L${bib-7} ${button-4} H${side-4}
+    Q${edge+15} ${collar+21} ${edge} ${collar}
+    C${edge-9} ${collar-19} ${jaw-2} ${chin+22} ${jaw+28-5*lift} ${chin+7-15*lift}Z`
+  ctx.save()
+  ctx.clip(new Path2D(chest))
+  path(chest, swatch('standing', 313, 201, 10, 22))
+  if (seat) {
+    ctx.globalAlpha = seat
+    path(chest, swatch('sitting', 254, 248, 13, 32))
+  }
+  if (lift) {
+    ctx.globalAlpha = lift
+    path(chest, swatch('break', 367, 197, 11, 15))
+  }
+  ctx.globalAlpha = 1
+  path(chest, gradient(jaw, chin-3, 0, 31, '#a33809be', '#dd68072e', '#e9830a00'))
+  const shade = jaw - 5 + 16*lift
+  path(`M${shade} ${chin-3} l26 6 q-16 6 -18 33Z`,
+    gradient(shade, chin, 0, 36 - 12*lift, '#4e1803', '#943407a3', '#b7490800'))
+  ctx.restore()
+}
+
+function overalls(pen, pose, x, y, waist, shoulder, top, headX, headY) {
+  const { ctx, path, gradient, swatch, print } = pen
   const { seat, lift } = pose
   const bib = shoulder + 44 + 6*seat + 25*lift
   const button = top + 8 + 4*seat + 14*lift
   const side = bib + 31 + 32*lift
-  const throat = headX - 28 + lift*56
-  const neck = headY + 25
-  const back = shoulder - 30 + 39*lift
-  const fur = `M${headX-32-13*lift} ${headY-33}
-    Q${headX-76+41*lift} ${headY+19} ${back} ${top-18}
-    Q${shoulder-26+43*lift} ${top+50} ${x+9*lift} ${y}
-    L${waist-4} ${y} Q${side+13} ${button} ${side-9} ${button}
-    Q${throat-21} ${neck+32} ${throat+15} ${neck}Z`
-  path(fur, swatch('sitting', 43, 532, 37, 55))
-  path(fur, gradient(shoulder-32, 0, 112, 0, '#9d2907a6', '#fb870d33', '#ffbc52ad'))
-  const chest = `M${throat-8} ${neck-16} Q${throat-42} ${top-61} ${bib-17-17*lift} ${button+38+47*lift}
-    Q${side+6} ${button+57} ${side-36} ${top-32}
-    Q${throat-10} ${neck+26} ${throat+28} ${neck-11}Z`
-  path(chest, swatch('sitting', 484, 200, 145, 95))
-  path(chest, gradient(throat-8, neck-8, 24, 64, '#9e340ae6', '#ffcd65ad', '#ffe299af'))
-  path(`M${throat-5} ${neck-1}l18 9q-11 0 -12 15Z`, '#7b270a78')
+  drawNeck(pen, pose, { x, y, waist, shoulder, top, headX, headY, bib, button, side })
 
   const cloth = swatch('standing', 251, 430, 52, 77)
-  const armhole = shoulder - 27 + 40*lift
-  const denim = `M${x-3} ${y+4}Q${x+8} ${y-29} ${armhole} ${top+2+69*lift}
-    C${armhole-8} ${top+107} ${bib+7} ${top+119} ${bib-1} ${button-6}
+  // The strap and the opening share their endpoints. As the arm rises,
+  // the back of the strap slides up and the side seam curves under the arm.
+  const strap = shoulder - 28 - 10*seat + 30*lift
+  const rim = top - 4 + 11*seat - 32*lift
+  const armhole = strap + 9*(1-lift)
+  const upright = (1-seat) * (1-lift)
+  const pit = shoulder - 12 - 24*seat + 26*lift + 4*upright
+  const low = top + 78 + 19*lift
+  const edgeY = button - 6
+  const arch = top - 44 - 14*seat
+  const inset = bib - 17 + 7*lift
+  const inner = `C${shoulder+16+22*lift} ${arch+13+11*lift} ${armhole+5} ${arch+12} ${armhole} ${rim+1}`
+  const opening = `
+    C${armhole-3+21*lift+7*upright} ${top+24} ${pit-11*(1-lift)+6*upright} ${low} ${pit+15*(1-lift)} ${low}
+    C${shoulder+23+39*lift} ${low+5} ${bib-22+17*lift} ${top+41} ${inset} ${edgeY}`
+  const lining = `M${armhole} ${rim}${opening}${inner}Z`
+  path(lining, gradient(pit, low, 26, -8, '#ffa831ad', '#ba4004ab', '#8d2b03a6'))
+  ctx.save()
+  ctx.clip(new Path2D(lining))
+  ctx.globalAlpha = 1 - lift
+  path(`M${shoulder-19} ${top+7}l30 76h-15Z`,
+    gradient(shoulder-3, low, 12, -4, '#67250300', '#67250394', '#672503b0'))
+  ctx.globalAlpha = seat
+  path(`M${shoulder-30} ${low}l15 -25l6 27Z`,
+    gradient(pit, low, 0, -25, '#ffb733bb', '#ffb73373', '#ffb73300'))
+  ctx.globalAlpha = ease(.15, .81, lift)
+  path(lining, gradient(pit, low, 38, -40, '#f89b25', '#ffb333d9', '#ffcc51ea'))
+  path(`M${armhole} ${rim}Q${pit+17} ${low-61} ${pit+2} ${low}L${pit-17} ${low}Z`, '#ffdc72a6')
+  ctx.restore()
+
+  const denim = `M${x-3} ${y+4}
+    C${x+13} ${y-34} ${strap+16*lift} ${rim+32+64*lift} ${strap} ${rim}
+    L${armhole} ${rim} ${opening}
     L${side} ${button-9}Q${side+11} ${button+33} ${waist} ${y+54*seat}
     L${waist-50} ${y+39*seat}L${x} ${y+3}Z`
   path(denim, cloth)
   path(denim, gradient(x, y, 152, -40, '#1e2b3044', '#08121c7d', '#14232a4a'))
+  ctx.save()
+  ctx.clip(new Path2D(denim))
+  ctx.globalAlpha = lift
   path(`M${x+64} ${y+9}Q${x+76} ${y-21} ${bib+11} ${button+18}`, null, '#b7b28b88', 1.5)
+  ctx.restore()
   path(`M${x+2} ${y}Q${x+25} ${y+10} ${x+64} ${y+9}`, null, '#a49f76')
   ctx.save()
   ctx.translate(x + 43 + 10*seat - 6*lift, y + 22*seat - 6*lift)
@@ -157,22 +226,13 @@ function overalls({ ctx, path, gradient, swatch, print }, pose, x, y, waist, sho
   print('grip', 'M360 362a9 9 0 1 1 18 0a9 9 0 1 1 -18 0')
   ctx.restore()
 
-  // Anchor the straps, rivets, pocket and tomato to the same brass button.
+  const suspender = `M${strap} ${rim}
+    C${strap+4+21*lift} ${arch+13*lift} ${shoulder+18+23*lift} ${arch+16*lift} ${bib+6} ${edgeY}
+    L${bib-10} ${button+3} Q${inset+1} ${button+2} ${inset} ${edgeY} ${inner}Z`
+  path(suspender, cloth)
+  path(suspender, gradient(strap, rim, 77, 0, '#0f182cc0', '#aa80302b', '#101f2a58'))
   ctx.save()
   ctx.translate(bib, button)
-  if (lift < 1) {
-    ctx.save()
-    ctx.globalAlpha = 1 - ease(.45, .8, lift)
-    ctx.scale(.92 + .08*seat, .87 + .13*seat)
-    ctx.translate(-275, -336)
-    print('sitting', 'M187 332Q196 263 240 284Q265 297 277 330L268 341Q248 284 219 293Q198 296 196 333Z')
-    ctx.restore()
-  }
-  ctx.save()
-  ctx.globalAlpha = ease(.3, .65, lift)
-  ctx.translate(-397, -271)
-  print('grip', 'M330 214Q365 214 397 257L397 272L385 280Q373 240 330 214')
-  ctx.restore()
   ctx.scale(.54 + .46*lift, .72 + .28*lift)
   ctx.translate(-397, -271)
   print('grip', 'M390 210Q434 227 450 257Q470 318 461 340L406 346L396 283Q380 269 389 259L437 256Q421 230 390 210')
@@ -187,7 +247,7 @@ export function drawRoo(pen, pose) {
   const waist = 364 - 83 * seat + 98 * step
   const belt = 354 + 45 * seat + 13 * step + 24 * lean + 10 * dip
   const shoulder = 291 - 66 * seat + 37 * step + 18 * lean
-  const top = 264 + 60 * seat - 15 * lift + 17 * lean + 20 * dip
+  const top = 264 + 60 * seat - 15 * lift + 6 * lean + 14 * dip
   const headX = 343 - 41 * seat - 9 * lift + 31 * lean + 20 * dip + 12 * reach
   const headY = 146 + 46 * seat - 21 * lift + 22 * lean + 23 * dip + 12 * reach
   tail(pen, pose, hip, belt)
