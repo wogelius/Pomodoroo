@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import RooTransition from './RooTransition.vue'
 import workPosters from './assets/roo.webp'
 import bandPoster from './assets/roo-band.webp'
 import sittingLoop from './assets/roo-sitting-loop.webp'
@@ -143,11 +144,9 @@ onUnmounted(() => {
       <div class="hero">
         <figure>
           <div class="poster">
-            <picture :key="scene">
-              <source v-if="visible" media="(prefers-reduced-motion: no-preference)" :srcset="pose.loop">
-              <img :src="pose.still" :alt="pose.alt" width="608" height="608" draggable="false">
-            </picture>
-            <span v-if="remaining" class="tomato-clock" :style="{ '--left': breakFraction * 100 + '%' }" aria-hidden="true"></span>
+            <RooTransition :scene="scene" :visible="visible" :poster="pose">
+              <span v-if="remaining" class="tomato-clock" :style="{ '--left': breakFraction * 100 + '%' }" aria-hidden="true"></span>
+            </RooTransition>
           </div>
           <figcaption class="sr-only" role="status">{{ pose.status }}.
             <span v-if="breakDue">Tid til en mikropause.</span>

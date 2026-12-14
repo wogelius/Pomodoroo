@@ -35,9 +35,13 @@ Mac-appen bygges i `src-tauri/target/release/bundle/macos/Pomodoroo.app`.
 
 ## Roos bevægelser
 
-De tre scener i `src/assets/` er lokale WebP-animationer. Med reduceret bevægelse i macOS viser appen et stillbillede af den samme scene. Nedtællingen følger altid pauseuret i Rust.
+Roo skifter direkte mellem siddende arbejde, stående arbejde og pause. Hvis du skifter stilling under en pause, strækker Roo ud, indtil pausen slutter, og vender så tilbage til den valgte stilling. Med reduceret bevægelse i macOS viser appen stillbilleder. Nedtællingen følger altid pauseuret i Rust.
 
-Bevægelserne kan justeres i `scripts/animate-roo.mjs`. Kør `node scripts/animate-roo.mjs` for at tegne de tre animationer igen. Scriptet bruger `dwebp` og `img2webp` fra libwebp. De færdige animationer følger med projektet.
+De seks overgange tegnes på et canvas i `src/RooTransition.vue`. I `src/roo/motion.js` kan du justere varigheden og timingen af, hvornår Roo rejser sig og løfter elastikken. I `src/roo/draw.js` henter `print` detaljer fra de oprindelige illustrationer, mens `swatch` henter små udsnit af papir, pels og stof til de bevægelige former. Alle koordinater er angivet i de oprindelige illustrationers mål på 724 × 724 pixels.
+
+I de sidste billeder af et skift falder fødderne til ro før hovedet og elastikken. `src/roo/settle.js` bruger første billede fra den næste WebP-animation til at ramme samme positur. Selve afspilningen starter først, når skiftet er færdigt.
+
+De små bevægelser i hver scene er lokale WebP-animationer i `src/assets/`. De kan justeres i `scripts/animate-roo.mjs`. Kør `node scripts/animate-roo.mjs` for at tegne dem igen. Scriptet bruger `dwebp` og `img2webp` fra libwebp. De færdige animationer følger med projektet.
 
 <details>
 <summary>Billedprompt til Roos træningselastik</summary>

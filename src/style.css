@@ -63,7 +63,9 @@ p, figure { margin: 0; }
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
   pointer-events: none;
+  transition: opacity .15s ease-out;
 }
+.poster:has(canvas:not([hidden])) .tomato-clock { opacity: 0; }
 .controls, .actions { display: flex; flex-direction: column; gap: 10px; }
 .primary, .secondary {
   min-height: 40px;
@@ -123,4 +125,5 @@ form .primary { margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   button:active:not(:disabled) { transform: none; }
+  .tomato-clock { transition: none; }
 }
