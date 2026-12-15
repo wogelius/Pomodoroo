@@ -22,7 +22,7 @@ export function drawBackdrop({ ctx, path, oval, print, swatch }, panel) {
 
 // A single patch of sunlight moves up with the worktop. Use paper from
 // the two sunlit areas, so the arch never splits into a double exposure.
-export function light({ ctx, path, swatch }, seat, stretch) {
+export function light({ ctx, path, swatch, radial }, seat, stretch) {
   const opacity = 1 - ease(.04, .85, stretch)
   if (opacity === 0) return
   const arch = 'M352 388Q391 263 433 184L690 109V329Z M435 168L690 94V60Q685 19 625 25Q508 31 435 168Z'
@@ -31,12 +31,17 @@ export function light({ ctx, path, swatch }, seat, stretch) {
   ctx.scale(1, 1 + .21*seat)
   const green = swatch('standing', 594, 172, 88, 123)
   const peach = swatch('sitting', 484, 200, 145, 95)
-  ctx.globalAlpha = opacity * .91
+  ctx.globalAlpha = opacity * (1 - .09*seat)
   path(arch, green)
+  // The green paper shows through more strongly behind the muzzle.
+  ctx.globalAlpha = opacity * (1 - seat)
+  path(arch, radial(457, 234, 162, '#a0c68c54', '#a0c68c40', '#a0c68c00'))
   ctx.globalAlpha = opacity * seat * .98
   path(arch, peach)
-  ctx.globalAlpha = opacity * .2
-  path(arch, null, seat > .5 ? peach : green, 7)
+  ctx.globalAlpha = opacity * .2 * (1 - seat)
+  path(arch, null, green, 7)
+  ctx.globalAlpha = opacity * .2 * seat
+  path(arch, null, peach, 7)
   ctx.globalAlpha = opacity * .08
   path(arch, null, '#fff3b7', 14)
   ctx.restore()

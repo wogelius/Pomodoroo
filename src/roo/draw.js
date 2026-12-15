@@ -14,27 +14,53 @@ function surface(width, height) {
   return tile
 }
 
+// A sample can include a broad wash of light, e.g. across the knee.
+// Remove it once so it won't repeat at each tile boundary. Keep the
+// signed, full-resolution grain over the material's mid-tone.
+function tintGrain(brush, tone) {
+  const { width, height } = brush.canvas
+  const grain = brush.getImageData(0, 0, width, height)
+  // Keep both sheets on the CPU. Reading back a separate GPU wash for
+  // each swatch can stall the first frame that reveals the moving drawing.
+  const small = surface(Math.max(1, Math.round(width/10)), Math.max(1, Math.round(height/10)))
+  const wash = small.getContext('2d', { willReadFrequently: true })
+  wash.imageSmoothingQuality = 'high'
+  wash.drawImage(brush.canvas, 0, 0, small.width, small.height)
+  brush.drawImage(small, 0, 0, width, height)
+  const light = brush.getImageData(0, 0, width, height).data
+  for (let i = 0; i < light.length; i += 4) {
+    for (let ch = 0; ch < 3; ch++) grain.data[i+ch] += tone[ch] - light[i+ch]
+  }
+  brush.putImageData(grain, 0, 0)
+}
+
 function ink(ctx, work, band) {
   const swatches = new Map()
   const asset = panel => panel === 'break' ? band : work
   const offset = panel => panel === 'standing' ? 1448 : panel === 'grip' ? 724 : 0
 
-  // Sample the paper, denim and fur of the illustrations. Mirrored edges
-  // keep the brush marks continuous where a moving outline needs more ink.
-  function swatch(panel, x, y, w, h) {
-    const key = [panel, x, y, w, h].join()
+  // Mirror the soft washes at their edges. Keep the direction of the
+  // grain intact on cloth, where reflections would make a chevron.
+  function swatch(panel, x, y, w, h, tone, piece) {
+    const key = [panel, x, y, w, h, tone].join()
     if (!swatches.has(key)) {
-      const tile = surface(2 * w, 2 * h)
-      const brush = tile.getContext('2d')
-      for (const sx of [1, -1]) {
-        for (const sy of [1, -1]) {
+      const signs = tone ? [1] : [1, -1]
+      const tile = surface(signs.length*w, signs.length*h)
+      const brush = tile.getContext('2d', { willReadFrequently: Boolean(tone) })
+      for (const sx of signs) {
+        for (const sy of signs) {
           brush.setTransform(sx, 0, 0, sy, sx > 0 ? 0 : 2*w, sy > 0 ? 0 : 2*h)
           brush.drawImage(asset(panel), offset(panel)+x, y, w, h, 0, 0, w, h)
         }
       }
-      swatches.set(key, ctx.createPattern(tile, 'repeat'))
+      if (tone) tintGrain(brush, tone)
+      swatches.set(key, { tile, patterns: new Map() })
     }
-    return swatches.get(key)
+    // Give each piece its own transform on the shared tile. WebKit can
+    // defer painting the rear leg until the front leg has already moved.
+    const { tile, patterns } = swatches.get(key)
+    if (!patterns.has(piece)) patterns.set(piece, ctx.createPattern(tile, 'repeat'))
+    return patterns.get(piece)
   }
 
   function path(d, fill, stroke, width = 2) {
@@ -59,6 +85,23 @@ function ink(ctx, work, band) {
     return g
   }
 
+  function radial(x, y, radius, ...colors) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c))
+    return g
+  }
+
+  // Soft, elliptical light inside an already clipped piece of artwork.
+  function wash(x, y, rx, ry, ...colors) {
+    if (ctx.globalAlpha < .5 / 255) return
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(rx, ry)
+    ctx.fillStyle = radial(0, 0, 1, ...colors)
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
+
   function oval(x, y, rx, ry, fill) {
     ctx.beginPath()
     ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI)
@@ -74,7 +117,7 @@ function ink(ctx, work, band) {
     ctx.restore()
   }
 
-  return { ctx, path, oval, gradient, print, swatch }
+  return { ctx, path, oval, gradient, radial, wash, print, swatch }
 }
 
 // Reuse a single sheet for the active print. The transition and the idle

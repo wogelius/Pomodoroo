@@ -1,9 +1,11 @@
 import { ease, lerp } from './motion.js'
+import { coat } from './materials.js'
 
 // Draw through the middle expression in head space. In particular, the
 // nose swings out on its arc while the near cheek rolls over the muzzle.
-function turn(t) {
-  return (a, mid, b) => lerp(a, b, t) + 4*t*(1-t)*(mid - (a+b)/2)
+function turn(t, seat) {
+  return (a, mid, b, sitting = a) =>
+    lerp(a, b, t) + 4*t*(1-t)*(mid - (a+b)/2) + (sitting-a)*seat*(1-t)
 }
 
 export function headPose({ rise, seat, lift, dip }) {
@@ -13,19 +15,33 @@ export function headPose({ rise, seat, lift, dip }) {
   const reach = Math.sin(lift * Math.PI)
   const x = 343 - 41 * seat - 9 * lift + 31 * lean + 20 * dip + 12 * reach
   const y = 146 + 46 * seat - 21 * lift + 11 * lean + 23 * dip + 12 * reach
-  const arc = turn(lift)
+  const arc = turn(lift, seat)
   const angle = lean*.085 + dip*.14 + seat*.087
   const scale = 1+.08*seat
-  const cheekX = arc(-55, -43, -16)
-  const cheekY = arc(19, 34, 57)
-  // Register the end of the cheek on the moving neck, even during the nod.
+  // Both pieces of the drawing use the same three points. Keep the local
+  // coordinates for the face and project them onto the moving neck.
+  const c = scale*Math.cos(angle), s = scale*Math.sin(angle)
+  const mark = (u, v) => ({ u, v, x: x + c*u - s*v, y: y + s*u + c*v })
+  const cheek = mark(arc(-56, -43, -16, -64), arc(17, 34, 56, 17))
+  const muzzle = mark(arc(-22, -19, 6, -29), arc(26, 34, 48, 23))
+  const jaw = mark(arc(-3, 10, 46, -7), arc(37, 43, 34, 35))
+  const smile = mark(arc(18, 26, 34, 16), arc(14, 10, 1, 10.5))
+  const flick = reach*.085 - ears*.10
+  const near = {
+    x: arc(-22,-30,-38)-3*seat, y: arc(-25,-14,0)-4*seat,
+    angle: .27*(1-lift) + flick*.6 - .025*seat,
+    width: .9+.1*lift+.077*seat, height: .9+.1*lift+.195*seat,
+  }
+  const far = {
+    x: -12-20*lift-4*seat, y: -31+15*lift-4*seat,
+    angle: -.13*lift + flick, width: 1+.28*seat, height: 1+.33*seat-.02*lift,
+  }
   return {
-    x, y, angle, scale, cheekX, cheekY, ears,
+    x, y, angle, scale, near, far, cheek, muzzle, jaw, smile,
     noseX: arc(82, 86, 80), noseY: arc(15, -11, -36),
     eyeX: arc(25, 16, 6), eyeY: arc(-3, -8, -10)-4*seat,
     close: ease(.15, .55, lift),
-    neckX: x + scale*(cheekX*Math.cos(angle) - cheekY*Math.sin(angle)),
-    neckY: y + scale*(cheekX*Math.sin(angle) + cheekY*Math.cos(angle)),
+    neckX: cheek.x, neckY: cheek.y,
   }
 }
 
@@ -35,8 +51,8 @@ function eye({ ctx, path, oval }, { eyeX, eyeY, close }, lift) {
   ctx.rotate(-.44*lift)
   const black = '#221611'
   // The upper lid covers the pupil. The same stroke becomes the closed eye.
-  const start = `${-22+5*close} ${-9+8*close}`
-  const inner = -8+5*close, outer = -6+15*close
+  const start = `${-22+5*close} ${-9+9*close}`
+  const inner = -8+3*close, outer = -6+16*close
   const lid = `M${start} C-13 ${inner} 5 ${outer} 14 ${-2+close}`
   if (close < 1) {
     ctx.save()
@@ -47,60 +63,97 @@ function eye({ ctx, path, oval }, { eyeX, eyeY, close }, lift) {
     oval(2, 0, 6.2, 7, black)
     ctx.restore()
   }
-  path(`${lid} l1 2 C4 ${-2+17*close} -14 ${-5+4*close} ${start}`, black)
-  path(`M13 0q1 ${-4*close} ${-4*close} ${-8*close}q5 ${6*close} ${8*close} ${7*close}l-4 3`, black)
-  path(`M${-20+4*lift} ${-15+3*lift} Q-8 -31 ${6+2*lift} ${-18+lift}
-    Q-5 -21 ${-20+4*lift} ${-15+3*lift}`, black)
+  path(`${lid} l${1+2*close} 2 C4 ${-2+17*close} -14 ${-5+5*close} ${start}`, black)
+  path(`M13 0q1 ${-4*close} ${-4*close} ${-9*close}q5 ${6*close} ${9*close} ${9*close}l-4 3`, black)
+  path(`M${-20+4*lift} ${-15+3*lift} C-11 ${-28+4*lift} 5 ${-28+2*lift} ${6+2*lift} ${-18+lift}
+    Q-5 -22 ${-20+4*lift} ${-15+3*lift}`, black)
   ctx.restore()
 }
 
-function face(pen, head, lift, arc) {
-  const { ctx, print, path, swatch, gradient } = pen
-  const { cheekX, cheekY, noseX: nx, noseY: ny } = head
-  const points = (a, m, b) => a.map((n, i) => arc(n, m[i], b[i])).join(' ')
-  const cheek = `M${points([-33,-23], [-42,-13], [-48,5])}
-    C${points([-43,-7,-49,5], [-52,6,-48,20], [-49,34,-38,46])} ${cheekX} ${cheekY}`
-  const chin = `C${points([42,49,69,34,83,23], [50,41,75,27,85,-2], [63,29,81,-9,86,-30])}`
-  const jaw = points([-6,38], [8,43], [9,47])
-  const fur = `${cheek} Q${points([-26,30], [-19,45], [3,55])} ${jaw}
+function face(pen, pose, arc) {
+  const { ctx, print, path, gradient } = pen
+  const { head, lift } = pose
+  const { cheek, muzzle, jaw, noseX: nx, noseY: ny } = head
+  const points = (a, m, b, s = a) => a.map((n, i) => arc(n, m[i], b[i], s[i])).join(' ')
+  const root = points([-33,-23], [-42,-13], [-48,5], [-42,-31])
+  const profile = `M${root}
+    C${points([-43,-10,-50,4], [-52,6,-48,20], [-49,42,-30,49], [-53,-17,-58,4])} ${cheek.u} ${cheek.v}`
+  const chin = `C${points([-17,31,-10,35], [-13,41,1,44], [19,47,36,41], [-22,30,-15,33])} ${jaw.u} ${jaw.v}
+    C${points([37,46,66,42,83,24], [51,45,75,27,85,-2], [68,17,81,-4,84,-30], [30,45,67,44,80,26])}`
+  const fur = `${profile} Q${points([-38,19], [-30,37], [-7,50], [-42,15])} ${muzzle.u} ${muzzle.v}
     ${chin} L${nx} ${ny-6}
-    C${points([43,-2,53,-21,28,-33], [49,-14,54,-32,23,-39], [43,-24,36,-32,17,-36])}
-    Q${points([-8,-46,-33,-23], [-12,-46,-42,-13], [-27,-45,-48,5])}Z`
+    C${points([43,-2,53,-21,28,-33], [49,-14,54,-32,23,-39], [43,-24,33,-29,17,-35], [39,-2,58,-26,29,-41])}
+    Q${points([-8,-46], [-12,-46], [-21,-47], [-10,-56])} ${root}Z`
   ctx.save()
   ctx.clip(new Path2D(fur))
-  path(fur, swatch('sitting', 43, 532, 37, 55))
-  path(fur, gradient(0, cheekY-2, 2, -54, '#ec690500', '#da4b0080', '#fb831698'))
+  coat(pen, fur, pose, {
+    sitting: [265, 171, 27, 16, [225, 96, 8]],
+    standing: [325, 136, 12, 12, [224, 99, 9]],
+    break: [317, 142, 22, 22, [246, 122, 12]],
+  })
+  path(fur, gradient(0, -41, 0, 58, '#ff912e68', '#ec6c0000', '#b8400007'))
+  path(fur, gradient(nx-65, 0, 57-22*lift, 0, '#c1390000', '#a636022b'))
   ctx.globalAlpha = 1 - ease(.02,.35,lift)
-  path('M-32 15q6 19 23 19q-17 -5 -23 -19', '#8b2600b0')
+  path(`M${muzzle.u-10} ${muzzle.v-13}q5 18 24 20q-16 -5 -24 -20`, '#8b2600b0')
+  path(`M${root} L${cheek.u} ${cheek.v} Q${cheek.u+10} -4 ${-19-7*pose.seat} ${-19-8*pose.seat}Z`,
+    gradient(-38,-19,7,23,'#531402d1','#8b260000'))
   ctx.globalAlpha = 1
-  path(cheek, null, '#93330986', 9)
-  path(cheek, null, '#7421029c', 4)
-  const muzzle = `M${nx-4} ${ny+3}
-    C${points([37,20,21,0,-5,3], [40,6,26,-4,1,7], [57,-16,29,-11,24,7])}
-    Q${points([-23,6,-22,27], [-18,14,-20,32], [17,27,6,42])}
-    Q${points([-13,37], [-9,42], [4,47])} ${jaw} ${chin}Z`
-  path(muzzle, swatch('standing', 313, 201, 10, 22))
-  path(muzzle, gradient(25, 0, 8, 38, '#ffbb4099', '#ffdb7599'))
-  path(`M${arc(30,34,28)} ${arc(-32,-34,-31)}q4 -1 9 2l-5 1Z`, '#5b2708')
-  const smileX = arc(19, 26, 34), smileY = arc(14, 10, 1)
-  path(`M${smileX} ${smileY} Q${points([35,36,64,36], [47,32,71,20], [54,13,80,-7])}`, null, '#331b0a', 1.8)
-  path(`M${smileX-5} ${smileY+1}q4 -6 10 -2q-6 0 -10 2`, '#331b0a')
+  path(profile, null, '#93330986', 9)
+  path(profile, null, '#7421029c', 4+3*lift)
+  const pale = `M${nx-4} ${ny+3}
+    C${points([37,20,21,0,-5,3], [40,6,26,-4,1,7], [55,-15,29,-11,24,7], [39,19,17,-2,-9,-2])}
+    C${points([-19,4,-23,14], [-15,15,-18,25], [19,26,6,34], [-23,-2,-30,9])} ${muzzle.u} ${muzzle.v}
+    ${chin}Z`
+  coat(pen, pale, pose, {
+    sitting: [283, 196, 24, 22], standing: [333, 157, 20, 17], break: [359, 141, 16, 16],
+  })
+  ctx.globalAlpha = 1 - lift
+  path(pale, gradient(25, 4, 0, 32, '#ffb23434', '#ffe68a38'))
+  ctx.globalAlpha = 1
+  const brow = points([28,-33], [34,-34], [28,-29], [30,-42])
+  path(`M${brow} q${6+2*pose.seat} ${-2+4*pose.seat} ${8+7*pose.seat} ${2+10*pose.seat}
+    Q${points([31,-30], [37,-31], [29,-25], [35,-35])} ${brow}`, '#391d0c')
+  const { u: smileX, v: smileY } = head.smile
+  path(`M${smileX} ${smileY} Q${points([35,36,62,36], [47,32,71,20], [57,12,79,-6], [29,35,58,37])}`, null, '#331b0a', 1.8)
+  const corner = `${smileX-5+2*lift} ${smileY+1+2*lift}`
+  path(`M${corner} q${4-lift} -7 ${10-3*lift} ${-2-5*lift} Q${smileX} ${smileY-1} ${corner}`, '#331b0a')
   eye(pen, head, lift)
   ctx.restore()
   ctx.save()
   ctx.translate(nx, ny)
-  ctx.rotate(.58*(1-lift))
+  ctx.rotate((.5-.09*pose.seat)*(1-lift))
   ctx.scale(.86+.14*lift, .86+.14*lift)
   ctx.translate(-414, -89)
   print('break', 'M401 93Q402 82 415 78Q426 80 420 100Q400 96 401 93Z')
   ctx.restore()
 }
 
-export function drawHead(pen, { seat, lift, head }, insertBand) {
-  const { ctx, print } = pen
+function ear(ctx, { x, y, angle, width, height }) {
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.scale(width, height)
+}
+
+function nearEar({ ctx, print, path, gradient, swatch }, { lift, seat }) {
+  // Only the inside of this ear is reusable. The edges of the source
+  // print include the elastic, which must be free to pass behind the ear.
+  const tip = '171 45'
+  const top = `M${tip} C${225+lift} ${44-6*lift} ${278+4*lift-4*seat} ${71+3*seat} 305 ${117+4*lift}`
+  const rim = `C${231+3*lift} ${134-7*seat} ${193-6*lift} ${119-7*lift-7*seat} ${tip}`
+  const base = `${296-10*lift-4*seat} ${132+2*lift-4*seat}`
+  const outline = `${top} L${base} ${rim}Z`
+  ctx.clip(new Path2D(outline))
+  path(outline, swatch('standing', 325, 136, 12, 12, [224, 99, 9]))
+  path(outline, gradient(231, 110, 31, -52, '#bc34018a', '#f7750600', '#ffa732aa'))
+  print('break', 'M180 50C225 52 271 80 298 124C223 122 205 106 180 50')
+  path(`M${base} ${rim}`, null, '#6d2003e3', 7)
+  path(top, null, gradient(218, 48, 69, 48, '#993200af', '#ed7d0880', '#ffcf58b0'), 3)
+}
+
+export function drawHead(pen, pose, insertBand) {
+  const { seat, lift, head } = pose
+  const { ctx, print, path, gradient } = pen
   const { x, y, angle } = head
-  const arc = turn(lift)
-  const flick = Math.sin(lift*Math.PI)*.085 - head.ears*.10
   function pivot() {
     ctx.save()
     ctx.translate(x, y)
@@ -109,21 +162,20 @@ export function drawHead(pen, { seat, lift, head }, insertBand) {
 
   // The far ear goes behind the elastic. Both ears pivot at the roots.
   pivot()
-  ctx.translate(-12-20*lift-4*seat, -31+15*lift-4*seat)
-  ctx.rotate(-.13*lift + flick)
-  ctx.scale(1+.28*seat, 1+.35*seat)
+  ear(ctx, head.far)
   ctx.translate(-331, -114)
-  print('standing', 'M308 18C342 41 355 79 345 110L325 115Q297 78 308 18')
+  const farEar = 'M308 18C342 40 355 79 346 111L325 115C306 99 301 78 308 18'
+  path(farEar, gradient(305, 62, 42, -7, '#882400', '#c34104', '#ea6006'))
+  print('standing', 'M308 19C342 41 354 79 345 109L332 112Q306 63 306 61Z')
   ctx.restore()
   insertBand()
   pivot()
   ctx.scale(head.scale, head.scale)
-  face(pen, head, lift, arc)
-  ctx.translate(arc(-22,-30,-38)-3*seat, arc(-25,-14,0)-4*seat)
-  ctx.rotate(.27*(1-lift) + flick*.6 - .025*seat)
-  const scale = .9+.1*lift+.17*seat
-  ctx.scale(scale, scale)
+  face(pen, pose, turn(lift, seat))
+  // The seated ear is taller and narrower. Keep its root on the same
+  // pivot, with the printed inner fold and the outer rim travelling together.
+  ear(ctx, head.near)
   ctx.translate(-296, -125)
-  print('break', 'M171 45Q247 38 305 121L290 134C213 129 193 110 171 45Z')
+  nearEar(pen, pose)
   ctx.restore()
 }

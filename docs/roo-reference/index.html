@@ -36,15 +36,63 @@
   details { margin-top: 20px; border-top: 1px solid #d5cfbe; padding-top: 12px }
   summary { cursor: pointer; font-size: 16px; font-weight: 600; color: #233b31 }
   details p { margin: 8px 0 }
-  #mac video { max-width: 100% }
-  #mac .row { justify-content: flex-start; margin: 10px 0 }
+  #mac video, #final-windows { max-width: 100% }
+  #mac .row, #final .row { justify-content: flex-start; margin: 10px 0 }
+  #final [hidden] { display: none }
+  #final figure { max-width: 652px }
+  #final-pair { aspect-ratio: 652/648; cursor: pointer }
+  #final-seek { flex: 1; min-width: 0 }
+  #final-time { font-variant-numeric: tabular-nums }
+  #final-play { min-width: 5em }
+  #final aside { align-self: center; max-width: 652px }
+  #final h2 { margin-top: 12px; font-size: 21px }
+  #handoffs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; margin: 12px 0 }
+  #handoffs b { grid-column: 1 / -1; color: #233b31; margin-top: 6px }
+  #handoffs button { text-align: left; padding-inline: 8px }
+  #handoffs span { color: #99411d; font-variant-numeric: tabular-nums }
+  #materials video, #motion video { max-width: 652px; aspect-ratio: 652/550 }
+  #materials .row, #motion .row { justify-content: flex-start; gap: 8px; margin: 10px 0 }
+  #motion .chapters { max-width: 652px; align-self: center }
+  #motion .chapters b { display: block; color: #233b31; margin-bottom: 4px }
+  #motion .chapters .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; margin-bottom: 18px }
+  #motion button { text-align: left; padding-inline: 8px }
+  #motion button span { display: block; color: #99411d; font-size: 13px }
+  #materials figure { display: none }
+  #poses .triptych { overflow-x: auto }
+  #poses img { width: 930px; height: 310px; object-fit: cover }
+  #poses button[aria-pressed="true"] { color: white; background: #214c3e }
+  @media (min-width: 1020px) {
+    .takes { display: grid; grid-template-columns: 652px 310px; gap: 16px }
+    #materials figure { display: block }
+    #materials figcaption { margin: 0; height: 40px; font: bold 16px Georgia, serif; color: #233b31 }
+    #materials figure b { display: block; margin-top: 21px; color: #99411d }
+  }
+  #artwork .row { justify-content: flex-start; margin: 12px 0 }
+  #artwork select { font-weight: 600 }
+  #artwork .strip { overflow-x: auto }
+  #frames { min-width: 1000px }
+  #artwork .scroll-hint { display: none }
+  #artwork .notes { grid-template-columns: repeat(2, 1fr); margin: 8px 0 16px; padding: 10px 0 }
+  #artwork .notes p { margin: 4px 0 }
+  #artwork .edges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+  #artwork .edges figcaption { margin: 0 0 6px }
+  #artwork ol { margin: 8px 0 0; padding-left: 1.5em }
+  #artwork ol:empty { display: none }
+  #artwork li::marker { color: #15483c; font-weight: 700 }
+  .drawn { color: #0069a7 }
+  .printed { color: #ad3b00 }
+  .shared { color: #192031 }
   #windows { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px }
   #windows figure { width: min(100%, 375px) }
   #windows img { border-radius: 12px }
-  #tour .row { max-width: 653px; justify-content: flex-start; gap: 7px; margin: 10px 0 }
+  #seated-tail video { max-width: 652px; aspect-ratio: 652/536 }
+  #tour .row, #seated-tail .row { max-width: 653px; justify-content: flex-start; gap: 7px; margin: 10px 0 }
   #turn, #contour { max-width: 536px; margin-top: 10px }
+  @media (max-width: 1035px) {
+    #artwork .scroll-hint { display: inline }
+  }
   @media (max-width: 780px) {
-    .stage, .notes { grid-template-columns: 1fr }
+    .stage, .notes, #artwork .notes, #artwork .edges { grid-template-columns: 1fr }
     .stage figure { max-width: 620px; width: 100%; margin: auto }
     .stage figure:last-child { max-width: 375px }
     .row { gap: 8px }
@@ -54,7 +102,7 @@
 
 <header>
   <h1>Roo in motion</h1>
-  <small><a href="#mac">Both window sizes</a> · <a href="#tour">All six directions</a> · <a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording</a></small>
+  <small><a href="#final">Final Mac review</a> · <a href="#motion">Artwork pass</a> · <a href="#mac">Milestone 5</a> · <a href="#tour">All six directions</a> · <a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording</a></small>
 </header>
 <nav aria-label="Playback">
   <div class="row">
@@ -99,6 +147,45 @@
   </div>
   <p class="hint">Read each row from left to right. The three numbers are seconds in the full film. Each crop stays fixed across its row.</p>
   <img id="strip" alt="">
+  <details id="final" open>
+    <summary>E · Final Mac review</summary>
+    <p>Watch all nine movements at 1×. Switch views at the same instant, then try ¼× for the fingers, seams and tail.</p>
+    <div class="row" role="group" aria-label="Final Mac playback">
+      <select id="final-view" aria-label="Review film">
+        <option value="final-pair">Milestone 5 beside stage E</option>
+        <option value="final-windows">Final Mac windows</option>
+      </select>
+      <select id="final-move" aria-label="Choose a movement in the final film">
+        <option value="0">All nine from the start</option>
+      </select>
+      <select id="final-speed" aria-label="Final playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option>
+      </select>
+      <button id="final-play">Play</button>
+      <button id="final-replay">Replay</button>
+      <a id="final-link" href="artwork/e/comparison.mp4">Open film</a>
+    </div>
+    <div id="final-comparison" class="takes">
+      <figure>
+        <video id="final-pair" muted playsinline preload="metadata" src="artwork/e/comparison.mp4" aria-label="Mac recordings before and after the artwork pass. Roo is 310 pixels wide above and 236 pixels wide below."></video>
+        <figcaption>
+          <input id="final-seek" type="range" min="0" max="27.1" step=".01" value="0" aria-label="Comparison time in seconds">
+          <span id="final-time">0.00 / 27.10 s</span>
+        </figcaption>
+      </figure>
+      <aside>
+        <h2>Pause at a handoff</h2>
+        <p>Choose the first time to see Roo leave one print and the second to see him settle into the next. The new artwork is on the right.</p>
+        <div id="handoffs"></div>
+        <a href="artwork/e/handoffs.webp">All twelve close-ups at exact times</a><br>
+        <a href="artwork/e/toes.webp">Toe creases before and after the fix</a>
+      </aside>
+    </div>
+    <video id="final-windows" hidden controls muted playsinline preload="metadata" src="artwork/e/final.mp4" aria-label="Final 27.1 second Mac replay in the default and minimum windows"></video>
+    <p>Each window ran the same 27.1 s sequence independently. A finger tap or countdown tick can fall on a different frame. The close-ups use the same starting pose and clock for both drawings.</p>
+  </details>
   <details id="mac" open>
     <summary>Milestone 5 · All nine movements in the Mac app</summary>
     <p>Compare the default and minimum windows at normal speed. Choose a movement to jump to it, then slow the film down to check the contacts.</p>
@@ -130,6 +217,133 @@
         </figure>
       </div>
     </details>
+  </details>
+  <details id="motion" open>
+    <summary>D · Check the drawings in motion</summary>
+    <div class="takes">
+      <video controls loop muted playsinline preload="metadata" src="artwork/d/motion.mp4" aria-label="Four moves beside stage C, then four interrupted moves beside the same uninterrupted stage D drawing"></video>
+      <div class="chapters">
+        <p><b>Compare C and D</b>Watch the rear cuff as the feet cross and the tail tip as it clears the stool. The revised drawing is on the right.</p>
+        <div class="row" role="group" aria-label="Compare the four moves involving the stool">
+          <button data-start="0.4">Sitting → standing<span>Cuffs and tail</span></button>
+          <button data-start="2">Standing → sitting<span>Pocket and folds</span></button>
+          <button data-start="3.6">Sitting → break<span>Picking up the band</span></button>
+          <button data-start="5.6">Break → sitting<span>Lowering the band</span></button>
+        </div>
+        <p><b>Interrupt stage D</b>Both sides start at the widest sway or with the band relaxed. The left side continues. On the right, a red line marks the click and the counter restarts.</p>
+        <div class="row" role="group" aria-label="Reverse the turn or switch to sitting during the blend">
+          <button data-start="7.6">Standing → break<span>Reverse at 620 ms</span></button>
+          <button data-start="9.5">Break → standing<span>Reverse at 540 ms</span></button>
+          <button data-start="11.3">Standing → break<span>Sit at 962 ms</span></button>
+          <button data-start="14.3">Break → standing<span>Sit at 199 ms</span></button>
+        </div>
+        <label>Speed
+          <select aria-label="Stage D playback speed">
+            <option value="1">1×</option>
+            <option value=".5">½×</option>
+            <option value=".25">¼×</option>
+          </select>
+        </label>
+        · <a href="artwork/d/motion.mp4">Open the 16.4 s film</a>
+      </div>
+    </div>
+    <p>Inspect exact frames of the <a href="artwork/d/motion.webp">cuff, seam and tail</a> or the <a href="artwork/d/contacts.webp">paws at the keyboard and band</a>. See <a href="#contours">stages B and C beside Milestone 5</a>.</p>
+  </details>
+  <details id="materials" open>
+    <summary id="contours">Artwork pass · Side by side</summary>
+    <p>Milestone 5 stays on the left. Switch the right side between stages B and C to compare the same instant. The close-ups follow the face and hip at 2¼×.</p>
+    <div class="row">
+      <label for="film-edition">Right side</label>
+      <select id="film-edition">
+        <option value="b">B · Materials and light</option>
+        <option value="c" selected>C · Contours and details</option>
+      </select>
+      <a id="prints-link" href="artwork/c/contours.webp">Compare with prints</a>
+    </div>
+    <div class="takes">
+      <video id="pair" controls loop muted playsinline preload="metadata" src="artwork/c/contours.mp4" aria-label="All six moves at app size, with a closer view of the face, neck and denim below each drawing"></video>
+      <figure>
+        <figcaption id="print-label"></figcaption>
+        <div class="plate"><img id="print" alt=""></div>
+        <b id="cue-title"></b>
+        <p id="cue-note"></p>
+      </figure>
+    </div>
+    <div class="row" role="group" aria-label="Artwork playback">
+      <select id="material-move" aria-label="Jump to a move in the comparison">
+        <option value="">All six from the start</option>
+      </select>
+      <select id="material-speed" aria-label="Artwork playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option>
+      </select>
+      <button id="material-replay">Replay</button>
+      <button id="inspect">Compare frames</button>
+      <a id="film-link" href="artwork/c/contours.mp4">Open film</a>
+    </div>
+    <p>Both WebKit renders share an 11 s timeline. Between moves they hold the first loop frame. The counter shows milliseconds since the move began. See the <a href="artwork/c/turn.webp">head turn frame by frame</a> or the <a href="#seated-tail">B1 tail close-up</a>.</p>
+    <details id="poses">
+      <summary>Compare the three poses at rest</summary>
+      <p>Compare the cheek at full reach, the standing bib and the seated ear. Each square is 310 pixels wide. On a smaller screen, scroll sideways to see the next pose.</p>
+      <div class="row" role="group" aria-label="Drawing at rest">
+        <button data-row="top" aria-pressed="false">B · Materials</button>
+        <button data-row="center" aria-pressed="true">C · Contours</button>
+        <button data-row="bottom" aria-pressed="false">Original prints</button>
+      </div>
+      <div class="triptych" tabindex="0" role="region" aria-label="Full stretch, standing and sitting">
+        <img loading="lazy" src="artwork/c/poses.webp" alt="C · Contours at full stretch, standing and sitting">
+      </div>
+    </details>
+  </details>
+  <details id="artwork" open>
+    <summary>Artwork pass · Departures and landings</summary>
+    <p>Switch between drawings at the same ten instants. Expand the outline maps below to check the shape against the print.</p>
+    <div class="row">
+      <select id="comparison" aria-label="Compare a transition"></select>
+      <select id="edition" aria-label="Artwork version">
+        <option value="baseline">Milestone 5</option>
+        <option value="b">B · Materials</option>
+        <option value="c">C · Contours</option>
+      </select>
+      <button id="watch">Watch both windows at 1×</button>
+      <a id="sheet">Open at 310 pixels per frame</a>
+    </div>
+    <p>Read each row from left to right. The middle frames mark the moment each part of the print passes half opacity. Times start at the click. <span class="scroll-hint">Scroll sideways to see all five frames.</span></p>
+    <div class="strip" tabindex="0" role="region" aria-label="Departure and arrival frames">
+      <img id="frames" width="1598" height="792" alt="">
+    </div>
+    <div class="notes">
+      <div><b>Leaving the print</b><p id="leaving"></p></div>
+      <div><b>Returning to a print</b><p id="arriving"></p></div>
+    </div>
+    <p>All three sets start at frame zero of the loop. The Milestone 5 Mac recording starts each move from the current loop pose, so the fingers, sway or stretch can differ.</p>
+    <details>
+      <summary>Compare outlines at rest</summary>
+      <p><b class="drawn">Blue</b> follows the transition drawing. <b class="printed">Orange</b> follows the original print. <b class="shared">Dark lines</b> mark agreement. Open either map to see the full 724 × 724 square.</p>
+      <div class="edges">
+        <figure><figcaption id="from-label"></figcaption><a id="from-map"><img alt="" width="724" height="724" loading="lazy"></a><ol id="from-notes"></ol></figure>
+        <figure><figcaption id="to-label"></figcaption><a id="to-map"><img alt="" width="724" height="724" loading="lazy"></a><ol id="to-notes"></ol></figure>
+      </div>
+      <p>Both drawings use the same coordinates, with the nod and loop offsets at rest. The maps trace strong color changes, including seams and props. A soft edge can leave a weaker line even when its position agrees.</p>
+    </details>
+  </details>
+  <details id="seated-tail" open>
+    <summary>B1 · Seated tail</summary>
+    <p>Follow the tip below the stool as the rear foot starts to tuck. The lower row magnifies the same area three times. Choose a move to jump to the seated end.</p>
+    <video controls loop muted playsinline preload="metadata" src="artwork/seated-tail.mp4" aria-label="All four seated transitions. Milestone 5 on the left and B1 on the right, with a close-up of each tail below."></video>
+    <div class="row" role="group" aria-label="Seated tail playback">
+      <button data-start="0.57">Sitting → standing</button>
+      <button data-start="2.79">Standing → sitting</button>
+      <button data-start="3.77">Sitting → break</button>
+      <button data-start="6.83">Break → sitting</button>
+      <select aria-label="Seated tail playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option>
+      </select>
+    </div>
+    <p><a href="artwork/seated-tail.mp4">Open the 7.5 s comparison</a> · Both WebKit renders share a clock and hold the first loop frame between moves. The counter shows milliseconds since each move began.</p>
   </details>
   <details id="tour" open>
     <summary>Milestone 4 · All six directions</summary>
@@ -178,14 +392,17 @@
 </main>
 <script>
   const byId = id => document.getElementById(id)
-  const trip = byId('trip')
-  for (const button of byId('tour').querySelectorAll('[data-start]')) {
-    button.onclick = () => {
-      trip.currentTime = Number(button.dataset.start) - .2
-      trip.play()
+  for (const section of [byId('tour'), byId('seated-tail'), byId('motion')]) {
+    const player = section.querySelector('video')
+    for (const button of section.querySelectorAll('[data-start]')) {
+      button.onclick = () => {
+        if (section.id === 'motion') player.scrollIntoView({ block: 'nearest' })
+        player.currentTime = Number(button.dataset.start) - .2
+        player.play()
+      }
     }
+    section.querySelector('select').onchange = e => { player.playbackRate = Number(e.target.value) }
   }
-  byId('tour').querySelector('select').onchange = e => { trip.playbackRate = Number(e.target.value) }
   const film = byId('film'), menu = byId('route'), original = byId('original')
   // Movie seconds and nominal durations. Use short handles to show both contacts.
   const moves = [
@@ -227,16 +444,324 @@
       'The fingers double near 25.739 s. The knees bend well before the stool arrives and the tail crosses the wheel.'],
   ]
   const capture = byId('capture'), jump = byId('jump')
+  const finalView = byId('final-view'), finalMove = byId('final-move')
+  const finalPlay = byId('final-play'), finalPair = byId('final-pair')
+  const finalSeek = byId('final-seek')
+  let finalPlayer = byId(finalView.value)
+  function showPlaybackState() {
+    finalPlay.textContent = finalPlayer.paused ? 'Play' : 'Pause'
+  }
+  for (const film of [finalPair, byId('final-windows')]) {
+    film.onplay = showPlaybackState
+    film.onpause = showPlaybackState
+  }
+  finalPlay.onclick = finalPair.onclick = () => finalPlayer.paused ? finalPlayer.play() : finalPlayer.pause()
+  // Keep the timeline below the picture so it never covers the feet.
+  finalSeek.oninput = () => {
+    finalPair.pause()
+    finalPair.currentTime = finalSeek.valueAsNumber
+  }
+  finalPair.ontimeupdate = () => {
+    finalSeek.valueAsNumber = finalPair.currentTime
+    byId('final-time').textContent = finalPair.currentTime.toFixed(2) + ' / ' + finalPair.duration.toFixed(2) + ' s'
+  }
+  // Phase times are seconds into the Mac films. The close-ups use the
+  // corresponding millisecond offsets in the animation plan's frame guide.
+  const handoffs = {
+    'sitting-standing': [[4.77, 'Ear'], [5.42, 'Keyboard']],
+    'standing-break': [[11.97, 'Strap'], [12.76, 'Cheek']],
+    'break-standing': [[18.60, 'Knee'], [19.39, 'Muzzle']],
+    'standing-sitting': [[20.77, 'Pocket'], [21.39, 'Cuffs']],
+    'sitting-break': [[22.77, 'Tail tip'], [23.82, 'Taper']],
+    'break-sitting': [[25.20, 'Grip'], [26.26, 'Lap folds']],
+  }
   for (const [id, title, start] of moves) {
-    jump.add(new Option(title, Math.max(0, start - (id.includes('-') ? .15 : 0))))
+    const time = Math.max(0, start - (id.includes('-') ? .15 : 0))
+    jump.add(new Option(title, time))
+    finalMove.add(new Option(title, time))
+    if (!handoffs[id]) continue
+    const row = document.createElement('b')
+    row.textContent = title
+    byId('handoffs').append(row)
+    for (const [at, detail] of handoffs[id]) {
+      const button = document.createElement('button')
+      const stamp = document.createElement('span')
+      stamp.textContent = at.toFixed(2) + ' s'
+      button.append(stamp, ' · ' + detail)
+      button.setAttribute('aria-label', title + ', ' + button.textContent)
+      button.onclick = () => {
+        finalMove.value = time
+        finalPair.pause()
+        finalPair.currentTime = at
+        finalPair.closest('figure').scrollIntoView({ block: 'nearest' })
+      }
+      byId('handoffs').append(button)
+    }
+  }
+  finalView.onchange = () => {
+    const { currentTime, paused } = finalPlayer
+    finalPlayer.pause()
+    finalPlayer = byId(finalView.value)
+    byId('final-comparison').hidden = finalPlayer.id !== 'final-pair'
+    byId('final-windows').hidden = finalPlayer.id !== 'final-windows'
+    byId('final-link').href = finalPlayer.src
+    finalPlayer.currentTime = currentTime
+    finalPlayer.playbackRate = Number(byId('final-speed').value)
+    if (!paused) finalPlayer.play()
+  }
+  byId('final-speed').onchange = e => { finalPlayer.playbackRate = Number(e.target.value) }
+  finalMove.onchange = byId('final-replay').onclick = () => {
+    finalPlayer.currentTime = Number(finalMove.value)
+    finalPlayer.play()
   }
   function replay() {
     capture.currentTime = Number(jump.value)
     capture.play()
   }
-  jump.onchange = replay
+  jump.onchange = () => {
+    const id = moves[jump.selectedIndex - 1]?.[0]
+    if (comparisons[id]) showComparison(id, 'baseline')
+    replay()
+  }
   byId('again').onclick = replay
   byId('speed').onchange = e => { capture.playbackRate = Number(e.target.value) }
+
+  const comparisons = {
+    'sitting-standing': [
+      'The strap changes width and the tail tip darkens. The rear foot is already starting to tuck under the knee.',
+      'The warm edge returns to the neck and the long trouser seam splits above the cuff. Both soles are already planted.'],
+    'standing-break': [
+      'The neck darkens and the forearm brightens as the fingertips lift away from the keys.',
+      'The sharp corner under the muzzle softens and the tail narrows near the tip. The head finishes turning with both grips closed.'],
+    'break-standing': [
+      'The shadow beside the bib thins and the far cuff changes shape. The arms are still overhead as the band tightens.',
+      'The shadow under the arm returns and the pocket line thickens. The paws finish dropping onto the keyboard.'],
+    'standing-sitting': [
+      'The shoulder strap narrows and the forearm brightens. The fingers stay at the keyboard as the weight shifts.',
+      'The tail tip turns orange and small folds appear across the lap. The rear foot slides forward as Roo settles on the cushion.'],
+    'sitting-break': [
+      'The lap loses its highlights and the tail tip darkens. The rear foot starts to tuck while both paws are still at the keyboard.',
+      'The seam above the knee forks and the shadow beside the bib deepens. The slight turn continues with the fists already apart.'],
+    'break-sitting': [
+      'A dark wedge appears under the muzzle and the lower tail gets fuller. The arms stay raised through the first turn.',
+      'The pocket highlights and warm tail tip return. The head settles and the fingers pick up the first typing pose.'],
+  }
+  const materials = {
+    'sitting-standing': [
+      'At 168 ms the tip stays orange and the lap keeps its grain. The folds below the button still fade as the rear foot tucks.',
+      'At 796 ms the neck keeps its warm light. Watch the line beside the pocket and the join between the two cuffs.'],
+    'standing-break': [
+      'By 199 ms the neck and forearm stay close to the green print. The narrow strap changes width as the hands lift.',
+      'At 958 ms the grain stays visible as the seam forks above the knee. At 962 ms the point under the muzzle rounds into the neck.'],
+    'break-sitting': [
+      'At 201 ms watch the cheek meet the throat. The thin line under the chin and the thickness of the lower tail still change.',
+      'At 1228 ms the tail keeps its orange tip. Several folds fan out under the hip button as the thigh takes weight.'],
+    'sitting-break': [
+      'At 174 ms the tip stays bright below the stool. The lap keeps its texture as the folds flatten.',
+      'At 1217 ms the second seam appears above the knee. At 1221 ms the arm tapers and the cheek rounds over the throat.'],
+    'break-standing': [
+      'At 199 ms look below the nose. The muzzle comes to a point as the band tightens. The grain holds as the knee seam changes.',
+      'At 962 ms the neck stays warm and the forearm meets the keyboard. The edge of the bib shifts under the strap.'],
+    'standing-sitting': [
+      'At 165 ms look at the light on the neck and elbow. The narrow bib still shifts slightly beneath the arm.',
+      'At 793 ms the lap folds return and the two cuffs separate. The tail tip keeps its color through the last slide of the foot.'],
+  }
+  const contours = {
+    'sitting-standing': [
+      'At 168 ms follow the fan of folds under the hip button. The rear cuff starts to lift while the thigh still rests on the cushion.',
+      'At 793 ms follow the two seams above the cuff. At 796 ms compare the ear tips and the bottom of the cheek.'],
+    'standing-break': [
+      'At 174 ms check the width of the strap where it meets the bib. At 199 ms watch the near paw lift from the keys.',
+      'At 958 ms follow the fork in the trouser seam. At 962 ms look below the nose as the pale cheek curves into the throat.'],
+    'break-sitting': [
+      'At 201 ms watch the band pass between the ears. At 205 ms compare the lower curve of the tail with the print.',
+      'At 1228 ms follow the lap creases back to the pocket. At 1232 ms compare the near ear as the head settles.'],
+    'sitting-break': [
+      'At 171 ms watch the rim of the near ear. At 174 ms compare the pocket stitching and the two rolled cuffs.',
+      'At 1217 ms trace the inner seam toward the front cuff. At 1221 ms follow the raised arm from wrist to shoulder.'],
+    'break-standing': [
+      'At 199 ms follow the pale throat up into the cheek. At 203 ms look at the split seam and the taper of the tail.',
+      'At 962 ms the muzzle settles over the narrow bib. Follow the pocket seam as the paws return to the desk.'],
+    'standing-sitting': [
+      'At 165 ms look at the depth of the muzzle. At 168 ms compare the long seam above the knee and the lower edge of the tail.',
+      'At 793 ms check the overlap of the cuffs. At 817 ms follow the strap across the shoulder to the button.'],
+  }
+  const materialNotes = {
+    sitting: [
+      'The near ear extends farther left.',
+      'The strap and bib meet at different widths.',
+      'Several short creases under the button are missing.',
+      'The front cuff covers more of the back one.'],
+    standing: [
+      'The cheek turns into the throat at a different angle.',
+      'The button and the top of the bib sit slightly higher.',
+      'The seam stays close to the outer leg above the knee.',
+      'The tail tapers differently along its lower edge.'],
+    break: [
+      'The muzzle ends in a point above the throat.',
+      'The forearm widens too soon after the wrist.',
+      'The seam has a single branch above the knee.',
+      'The tail is fuller on the way down to the tip.'],
+  }
+  const contourNotes = {
+    sitting: [
+      'Trace the rim of the near ear down from its tip.',
+      'Check the strap where it meets the narrow bib.',
+      'Follow the folds fanning out from the pocket.',
+      'Compare the overlap of the two rolls above the ankles.'],
+    standing: [
+      'Follow the round cheek into the throat.',
+      'Compare the height of the button and the top of the bib.',
+      'Find the short branch of the seam above the knee.',
+      'Follow the underside of the tail to the floor.'],
+    break: [
+      'Look for a continuous curve under the muzzle.',
+      'Follow the taper from the elbow to the grip.',
+      'Compare both branches of the seam above the knee.',
+      'Trace the inside curve of the tail down to the tip.'],
+  }
+  const versions = {
+    baseline: { dir: 'artwork/', notes: comparisons },
+    b: { dir: 'artwork/b/', notes: materials, outlines: materialNotes, film: 'materials' },
+    c: { dir: 'artwork/c/', notes: contours, outlines: contourNotes, film: 'contours' },
+  }
+  const pair = byId('pair'), materialMove = byId('material-move')
+  const filmEdition = byId('film-edition')
+  const poseButtons = byId('poses').querySelectorAll('button')
+  for (const button of poseButtons) {
+    button.onclick = () => {
+      for (const option of poseButtons) option.setAttribute('aria-pressed', option === button)
+      const plate = byId('poses').querySelector('img')
+      plate.style.objectPosition = 'center ' + button.dataset.row
+      plate.alt = button.textContent + ' at full stretch, standing and sitting'
+    }
+  }
+  const starts = {
+    'sitting-standing': .4, 'standing-break': 2, 'break-sitting': 3.8,
+    'sitting-break': 5.8, 'break-standing': 7.8, 'standing-sitting': 9.6,
+  }
+  const comparison = byId('comparison'), edition = byId('edition')
+  for (const [id, title] of moves) {
+    if (comparisons[id]) comparison.add(new Option(title, id))
+  }
+  for (const id of Object.keys(starts)) {
+    materialMove.add(new Option(moves.find(move => move[0] === id)[1], id))
+  }
+  // The cut between moves comes 300 ms before the next motion starts.
+  function materialRoute() {
+    return Object.keys(starts).findLast(id => pair.currentTime >= starts[id] - .3) || materialMove.options[1].value
+  }
+  function showPrint() {
+    const id = materialRoute()
+    const duration = moves.find(move => move[0] === id)[3]
+    const arriving = pair.currentTime >= starts[id] + duration / 2
+    const scene = id.split('-')[Number(arriving)]
+    const img = byId('print')
+    if (img.dataset.scene !== scene) {
+      img.dataset.scene = scene
+      img.src = scene === 'break' ? '../../src/assets/roo-break.webp' : '../../src/assets/roo.webp'
+      img.style.objectPosition = scene === 'standing' ? 'right' : 'left'
+      img.alt = 'Original print · ' + scene
+      byId('print-label').textContent = img.alt
+    }
+    byId('cue-title').textContent = arriving ? 'Returning to a print' : 'Leaving the print'
+    byId('cue-note').textContent = versions[filmEdition.value].notes[id][Number(arriving)]
+  }
+  pair.ontimeupdate = showPrint
+  showPrint()
+  function showComparison(id, version = edition.value, keepPosition = false) {
+    const { dir, notes, outlines, film } = versions[version]
+    if (!keepPosition) byId('frames').parentElement.scrollLeft = 0
+    comparison.value = id
+    edition.value = version
+    byId('watch').textContent = film ? 'Watch side by side' : 'Watch both windows at 1×'
+    byId('frames').src = byId('sheet').href = dir + id + '.webp'
+    byId('frames').alt = edition.selectedOptions[0].text + ' · ' + comparison.selectedOptions[0].text + ' at five times on departure and five on arrival.'
+    byId('leaving').textContent = notes[id][0]
+    byId('arriving').textContent = notes[id][1]
+    const [from, to] = id.split('-')
+    for (const [side, scene] of [['from', from], ['to', to]]) {
+      const link = byId(side + '-map')
+      const img = link.querySelector('img')
+      const label = scene[0].toUpperCase() + scene.slice(1)
+      byId(side + '-label').textContent = label
+      img.src = link.href = dir + scene + '-edges.webp'
+      img.alt = label + ' drawing and print outlines at rest'
+      const list = byId(side + '-notes')
+      list.replaceChildren()
+      if (outlines) {
+        for (const note of outlines[scene]) {
+          const item = document.createElement('li')
+          item.textContent = note
+          list.append(item)
+        }
+      }
+    }
+  }
+  // Both comparisons use the same timeline. Keep a paused frame and speed
+  // when switching films, even if WebKit has yet to load the new duration.
+  function showFilm(version, time = pair.currentTime, play = !pair.paused) {
+    const { dir, film } = versions[version]
+    filmEdition.value = version
+    const source = dir + film + '.mp4'
+    byId('film-link').href = source
+    byId('prints-link').href = dir + film + '.webp'
+    if (pair.getAttribute('src') !== source) pair.src = source
+    pair.playbackRate = pair.defaultPlaybackRate = Number(byId('material-speed').value)
+    pair.onloadedmetadata = null
+    if (pair.readyState) pair.currentTime = time
+    else pair.onloadedmetadata = () => { pair.currentTime = time }
+    if (play) pair.play()
+    showPrint()
+  }
+  filmEdition.onchange = () => {
+    const route = materialRoute()
+    showFilm(filmEdition.value)
+    showComparison(route, filmEdition.value, true)
+  }
+  function playPair() {
+    const id = materialMove.value
+    showFilm(filmEdition.value, id ? starts[id] - .2 : 0, true)
+    showComparison(id || materialMove.options[1].value, filmEdition.value)
+  }
+  materialMove.onchange = byId('material-replay').onclick = playPair
+  byId('material-speed').onchange = e => { pair.playbackRate = Number(e.target.value) }
+  byId('inspect').onclick = () => {
+    pair.pause()
+    showComparison(materialRoute(), filmEdition.value)
+    byId('artwork').open = true
+    byId('artwork').scrollIntoView()
+  }
+  comparison.onchange = () => showComparison(comparison.value)
+  edition.onchange = () => showComparison(comparison.value, edition.value, true)
+  byId('watch').onclick = () => {
+    if (versions[edition.value].film) {
+      materialMove.value = comparison.value
+      filmEdition.value = edition.value
+      byId('materials').open = true
+      pair.scrollIntoView({ block: 'center' })
+      playPair()
+      return
+    }
+    jump.selectedIndex = moves.findIndex(([id]) => id === comparison.value) + 1
+    byId('speed').value = '1'
+    capture.playbackRate = 1
+    byId('mac').open = true
+    capture.scrollIntoView({ block: 'center' })
+    replay()
+  }
+  function openArtwork() {
+    const version = location.hash === '#materials' ? 'b' : 'c'
+    byId('materials').open = true
+    if (location.hash === '#poses') byId('poses').open = true
+    if (version !== filmEdition.value) showFilm(version)
+    showComparison(comparison.value, location.hash === '#artwork' ? 'baseline' : version)
+  }
+  openArtwork()
+  window.addEventListener('hashchange', () => {
+    if (['#motion', '#final'].includes(location.hash)) byId(location.hash.slice(1)).open = true
+    if (['#materials', '#contours', '#poses', '#artwork'].includes(location.hash)) openArtwork()
+  })
 
   // Leader labels and the points they identify, in the coordinates of each print.
   const landmarks = {
