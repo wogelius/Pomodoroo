@@ -50,7 +50,7 @@ function standing(phase) {
 const scenes = [
   { name: 'sitting', source: 'roo.webp', crop: 0, frames: 60, delay: 60, field: t => displacement(sitting(t)) },
   { name: 'standing', source: 'roo.webp', crop: 1448, frames: 80, delay: 65, field: t => displacement(standing(t)) },
-  { name: 'break', source: 'roo-band.webp', crop: 0, frames: 72, delay: 60, field: stretchField },
+  { name: 'break', source: 'roo-break.webp', crop: 0, frames: 72, delay: 60, field: stretchField },
 ]
 
 function displacement(pins) {

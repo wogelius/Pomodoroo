@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roo in motion · Visual reference</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; padding: 26px 18px 48px; max-width: 1036px; background: #fffbf3; color: #233b31; font: 16px/1.48 -apple-system, system-ui, sans-serif }
+  a { color: #8c361b; text-underline-offset: 3px }
+  header, nav, figcaption, .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between }
+  header { border-bottom: 1px solid #d5cfbe; padding-bottom: 12px }
+  h1, h2, p, figure { margin: 0 }
+  h1, h2 { font: bold 32px/1.2 Georgia, serif; letter-spacing: -.025em }
+  h2 { margin: 25px 0 6px; font-size: 24px }
+  small, figcaption, .hint, details { font-size: 14px; color: #4b6257 }
+  nav { padding: 16px 0 }
+  button, select { font: inherit; background: #fffbf3; padding: 7px 10px; border-radius: 6px; color: inherit; border: 1px solid #aeb9af; cursor: pointer }
+  button:hover, select:hover { border-color: #244b3e }
+  #play { color: #fff; background: #214c3e; border-color: #214c3e; font-weight: 600 }
+  #route { font-weight: 600 }
+  .stage { display: grid; grid-template-columns: minmax(0, 620fr) minmax(0, 350fr); gap: 24px; align-items: center }
+  video, img { display: block; width: 100%; height: auto }
+  video, .plate { border-radius: 12px; overflow: hidden }
+  video { aspect-ratio: 620/463; background: #242a24 }
+  figcaption { margin-top: 9px }
+  .plate { position: relative; aspect-ratio: 1 }
+  .plate img { height: 100%; object-fit: cover }
+  svg { position: absolute; inset: 0; pointer-events: none; width: 100%; height: 100% }
+  text { font: bold 27px -apple-system, system-ui, sans-serif; fill: #15362f; stroke: #fff8df; stroke-width: 8px; paint-order: stroke; stroke-linejoin: round }
+  label { cursor: pointer }
+  input { accent-color: #214c3e }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 25px; padding: 19px 0; margin-top: 22px; border-block: 1px solid #d5cfbe }
+  .notes b { color: #99411d; display: block; font-size: 14px; margin-bottom: 4px }
+  #strip { max-width: 930px; margin: 14px auto 0 }
+  details { margin-top: 20px; border-top: 1px solid #d5cfbe; padding-top: 12px }
+  summary { cursor: pointer; font-size: 16px; font-weight: 600; color: #233b31 }
+  details p { margin: 8px 0 }
+  #turn, #contour { max-width: 536px; margin-top: 10px }
+  @media (max-width: 780px) {
+    .stage, .notes { grid-template-columns: 1fr }
+    .stage figure { max-width: 620px; width: 100%; margin: auto }
+    .stage figure:last-child { max-width: 375px }
+    .row { gap: 8px }
+    h1 { font-size: 27px }
+  }
+</style>
+
+<header>
+  <h1>Roo in motion</h1>
+  <small>Mac capture · d91c2f2 · <a href="mac-playback.mp4">Open 27.1 s film</a></small>
+</header>
+<nav aria-label="Playback">
+  <div class="row">
+    <select id="route" aria-label="Movement"></select>
+    <small id="span"></small>
+  </div>
+  <div class="row">
+    <button id="play">Play movement</button>
+    <button id="all">Play all nine</button>
+  </div>
+</nav>
+<main>
+  <section class="stage" aria-label="Recording beside original">
+    <figure>
+      <video id="film" controls muted playsinline preload="auto" src="mac-playback.mp4" aria-label="All nine movements in the Mac app"></video>
+      <figcaption>Milestone 1 recording · Includes the original tuft under Roo’s ear.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate">
+        <img id="drawing" alt="">
+        <svg id="marks" viewBox="0 0 724 724" aria-hidden="true"></svg>
+      </div>
+      <figcaption>
+        <select id="original" aria-label="Reference illustration">
+          <option value="sitting">Seated original</option>
+          <option value="standing">Standing original</option>
+          <option value="break">Stretch original</option>
+          <option value="current">Stretch · smooth neck</option>
+        </select>
+        <label><input id="show" type="checkbox" checked> Landmarks</label>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="notes" aria-label="Review notes">
+    <div><b>First thing that catches the eye</b><p id="first"></p></div>
+    <div><b>Keep</b><p id="keep"></p></div>
+    <div><b>On closer inspection</b><p id="look"></p></div>
+  </section>
+  <div class="row">
+    <h2 id="heading"></h2>
+    <a id="open" class="hint">Open full-size strip</a>
+  </div>
+  <p class="hint">Read each row from left to right. The three numbers are seconds in the full film. Each crop stays fixed across its row.</p>
+  <img id="strip" alt="">
+  <details open>
+    <summary>Ear and neck · Standing → break</summary>
+    <p>At 621 ms, the original drawing on the left has a tuft under the ear. The updated drawing on the right follows one smooth curve into the neck.</p>
+    <img id="contour" src="ear-contour.png" alt="The same pose before and after the tuft was removed.">
+    <p>In the original film, compare 12.432 and 12.468 s. The eye closes, the cheek turns orange and the tuft under the ear appears. These baseline renders isolate that switch at 620 and 621 ms into the move.</p>
+    <img id="turn" src="../roo-head-turn.png" alt="At 620 and 621 ms the nose hardly moves but the cheek, eye and fur below the ear change.">
+  </details>
+  <details>
+    <summary>How to compare and repeat this take</summary>
+    <p>The original recording uses the <a href="../../src/assets/roo.webp">left and right work panels</a> and the <a href="../../src/assets/roo-band.webp">original band illustration</a>. Use the <a href="../../src/assets/roo-break.webp">updated stretch drawing</a> for the current ear and neck contour. Turn the labels off to check the angular outlines, grain, denim seams and warm shadows. The collar mark follows the base of the neck. The hip mark sits on the side button. Paired dots identify the near and far features, including the partly hidden toes in profile.</p>
+    <p>This film uses one continuous take from a disposable Tauri build of d91c2f2 on macOS. Vite built the unchanged frontend. The test copy used a separate bundle identifier, a private webview, a temporary workday file and the real Rust workday commands. Its window ignored mouse input and could not take focus. The tray, notifications, periodic Rust reminder task and single-instance hook were omitted. The configured 620 × 462 window reported a 620 × 463 webview here.</p>
+    <p>For a repeat, use an isolated copy with a fresh seated workday and Reduce Motion off. Wait for the visible seated WebP to load. From that point, choose stand at 4.60 s, start break at 11.80, finish at 18.40, sit at 20.60, start break at 22.60 and finish at 25.00. Stop at 27.10. The test invoked the visible buttons in that order. The menu uses the planned durations, with a little context around each move.</p>
+    <p>WebKit’s snapshot API sampled only that window, aiming for 60 snapshots per second. Of 1,530 snapshots, 743 remained after combining consecutive duplicates. The H.264 file preserves their timing. The crops use the original snapshots before video compression. Their times are rounded to milliseconds. Snapshot delays, encoding and display refresh can differ. This recording cannot measure dropped display frames.</p>
+    <p>The first pass used app-sized samples on the recorded timeline. Close inspection followed. The sitting and standing strips bracket the first repeat of the starting pose. The band stays taut on either side of the break seam. The first and last encoded WebP frames each last 360 ms.</p>
+  </details>
+</main>
+<script>
+  const byId = id => document.getElementById(id)
+  const film = byId('film'), menu = byId('route'), original = byId('original')
+  // Movie seconds and nominal durations. Use short handles to show both contacts.
+  const moves = [
+    ['sitting', 'Sitting loop', 0, 3.60,
+      'The head nod is easier to read than the typing. The paws look like one small arch.',
+      'Keep the laptop edge still and the little ear flick in the typing pause.',
+      'The knuckles change height while the fingertips barely leave the black edge. No obvious jump at the repeat.'],
+    ['sitting-standing', 'Sitting → standing', 4.602, .96,
+      'The thigh flattens and the pocket lines change before Roo leaves the cushion.',
+      'The forward lean and the sliver of light between jeans and stool make the rise clear.',
+      'The paws hover over the moving laptop. The pointed tail passes directly in front of a wheel.'],
+    ['standing', 'Standing loop', 5.581, 5.20,
+      'At the widest sway the middle of the trouser leg bows while the cuff hardly moves.',
+      'The hips lead, the tail follows and both soles stay on the floor.',
+      'The pocket seam stretches with the hip. The typing is easy to miss beside the larger sway. The repeat is quiet.'],
+    ['standing-break', 'Standing → break', 11.802, 1.16,
+      'As the desk leaves, the paws suddenly close around a band at the bib.',
+      'Keep the nose on its arc, the angular ears distinct and the teal band behind the muzzle.',
+      'The keyboard paw and fist overlap at 12.153 s. The cheek, eyelid and ear tuft switch together as the band rises.'],
+    ['break', 'Break loop', 12.98, 4.32,
+      'The short stretch of band beside the near ear kinks as the fists draw in.',
+      'The folded tips stay in the fists. The ring stays centered on the red patch.',
+      'The near ear edge bends with the rubber. The long still beat at full tension spans the repeat.'],
+    ['break-standing', 'Break → standing', 18.401, 1.16,
+      'The fists spring wider for a beat before the arms come down.',
+      'Keep the step back and the band passing behind the muzzle as the eyes reopen.',
+      'The cheek flips back near 18.95 s. Fist and extended fingers briefly show through each other as the desk returns.'],
+    ['standing-sitting', 'Standing → sitting', 20.605, .96,
+      'Roo seems to sit in midair while the cushion is still rolling in.',
+      'Keep the feet grounded, the tail curling forward and the final warm shadow on the cushion.',
+      'The tail tip crosses the wheel. The paws reach the keys before the thigh fully settles.'],
+    ['sitting-break', 'Sitting → break', 22.605, 1.42,
+      'The lap changes shape early. Then the wrists fold sharply inward as the laptop slides away.',
+      'One rising silhouette carries the reach through the standing height into the wide stretch.',
+      'The two paw shapes overlap at 23.289 s. The same eye and cheek change follows near 23.56 s.'],
+    ['break-sitting', 'Break → sitting', 25.005, 1.42,
+      'The band tightens briefly before lowering. The face changes expression in one beat.',
+      'Keep the descending band clear of the nose and the warm seated silhouette at the end.',
+      'The fingers double near 25.739 s. The knees bend well before the stool arrives and the tail crosses the wheel.'],
+  ]
+  // Leader labels and the points they identify, in the coordinates of each print.
+  const landmarks = {
+    sitting: [
+      ['Ear roots', 22, 126, 263, 156, 300, 141], ['Eye', 472, 128, 330, 186],
+      ['Nose', 496, 228, 388, 217], ['Collar', 22, 268, 248, 288],
+      ['Tomato', 385, 299, 295, 368], ['Paws', 513, 518, 389, 398, 425, 395],
+      ['Hip', 22, 393, 212, 422], ['Soles', 505, 612, 363, 695, 442, 689],
+    ],
+    standing: [
+      ['Ear roots', 22, 106, 313, 122, 340, 108], ['Eye', 501, 85, 370, 143],
+      ['Nose', 519, 187, 425, 161], ['Collar', 22, 233, 310, 235],
+      ['Tomato', 402, 231, 356, 297], ['Paws', 411, 416, 436, 301, 468, 301],
+      ['Hip', 45, 349, 302, 354], ['Soles', 424, 573, 333, 695, 400, 689],
+    ],
+    break: [
+      ['Ear roots', 22, 62, 285, 125, 309, 99], ['Eye', 529, 151, 342, 116],
+      ['Nose', 570, 86, 414, 89], ['Collar', 55, 274, 354, 219],
+      ['Tomato', 543, 304, 437, 305], ['Paws', 22, 188, 118, 120],
+      ['Paws', 553, 40, 474, 57], ['Hip', 128, 395, 368, 361],
+      ['Soles', 541, 596, 321, 699, 485, 693],
+    ],
+  }
+  function drawOriginal() {
+    const scene = original.value === 'current' ? 'break' : original.value
+    const drawing = byId('drawing')
+    const file = { current: 'roo-break.webp', break: 'roo-band.webp' }[original.value] ?? 'roo.webp'
+    drawing.src = '../../src/assets/' + file
+    drawing.style.objectPosition = scene === 'standing' ? 'right' : 'left'
+    drawing.alt = 'Roo, ' + original.selectedOptions[0].text
+    byId('marks').innerHTML = landmarks[scene].map(([label, x, y, ...points]) => {
+      const start = x < points[0] ? x + 14 * label.length : x
+      let html = ''
+      for (let i = 0; i < points.length; i += 2) {
+        const [u, v] = points.slice(i)
+        const line = `x1="${start}" y1="${y - 9}" x2="${u}" y2="${v}"`
+        html += `<line ${line} stroke="#fff8df" stroke-width="5"/><line ${line} stroke="#15362f" stroke-width="2"/>
+          <circle cx="${u}" cy="${v}" r="6" fill="#15362f" stroke="#fff8df" stroke-width="3"/>`
+      }
+      return html + `<text x="${x}" y="${y}">${label}</text>`
+    }).join('')
+  }
+  for (const [id, title] of moves) menu.add(new Option(title, id))
+  let stopAt = Infinity
+  function select(index) {
+    menu.selectedIndex = index
+    const [id, title, start, duration, first, keep, look] = moves[index]
+    const destination = id.split('-').at(-1)
+    original.value = destination === 'break' ? 'current' : destination
+    drawOriginal()
+    byId('span').textContent = `${duration.toFixed(2)} s · starts at ${start.toFixed(2)} s`
+    byId('heading').textContent = title
+    for (const [key, note] of Object.entries({ first, keep, look })) byId(key).textContent = note
+    byId('strip').src = byId('open').href = id + '.webp'
+    byId('strip').alt = title + ' in the Mac app. ' + look
+  }
+  function cue(play) {
+    film.pause()
+    const [id, , start, duration] = moves[menu.selectedIndex]
+    stopAt = start + duration + .22
+    film.currentTime = Math.max(0, start - (id.includes('-') ? .1 : 0))
+    if (play) film.play()
+  }
+  original.onchange = drawOriginal
+  byId('show').onchange = e => { byId('marks').style.display = e.target.checked ? '' : 'none' }
+  menu.onchange = () => { select(menu.selectedIndex); cue(false) }
+  byId('play').onclick = () => cue(true)
+  byId('all').onclick = () => { stopAt = Infinity; select(0); film.currentTime = 0; film.play() }
+  film.ontimeupdate = () => {
+    if (film.currentTime >= stopAt) {
+      stopAt = Infinity
+      film.pause()
+    } else if (stopAt === Infinity && !film.paused) {
+      const index = moves.findLastIndex(([, , start]) => start <= film.currentTime)
+      if (index >= 0 && index !== menu.selectedIndex) select(index)
+    }
+  }
+  select(3)
+  if (film.readyState) cue(false)
+  else film.onloadedmetadata = () => cue(false)
+</script>
+</html>

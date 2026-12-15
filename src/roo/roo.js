@@ -128,7 +128,7 @@ function drawNeck({ ctx, path, gradient, swatch }, { seat, lift }, { x, y, waist
   const throat = shoulder + 21 + 4*seat + 16*lift
   const edge = throat + 18 + 4*seat + 18*lift
   const back = shoulder - 26 - 5*seat + 28*lift
-  const nape = `M${headX-27-10*seat} ${headY-33}
+  const nape = `M${headX-27-10*seat} ${headY-33+16*lift}
     C${headX-54-16*seat+12*lift} ${headY+8} ${back+2} ${top-64} ${back} ${top-18}`
   const fur = `${nape}
     Q${shoulder-26+43*lift} ${top+50} ${x+9*lift} ${y}

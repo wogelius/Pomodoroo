@@ -48,8 +48,7 @@ export function drawHead({ ctx, print, path, swatch }, { seat, lift, lean }, x, 
 
   ear(true)
   insertBand()
-  // The head turn reveals the actual smiling face, including the lock
-  // of fur under the ear and the closed eye from the stretch illustration.
+  // Keep the contour from the ear root to the neck smooth as Roo looks up.
   if (lift < .46) {
     ctx.save()
     ctx.translate(x, y)
@@ -69,7 +68,7 @@ export function drawHead({ ctx, print, path, swatch }, { seat, lift, lean }, x, 
     ctx.translate(x, y)
     ctx.rotate(tilt + .61*(1-lift))
     ctx.translate(-334, -125)
-    print('grip', 'M225 116L297 107Q333 76 364 95Q390 94 403 84Q423 68 423 89Q422 120 378 160L369 171L343 176Q319 183 309 182Q290 179 289 171Q279 170 272 157L279 151Q252 161 225 116')
+    print('break', 'M286 132L298 107Q328 79 364 95Q388 99 403 84Q423 68 423 89Q422 120 378 160Q370 165 370 173Q346 169 339 178L318 182C296 171 284 158 286 132Z')
     ctx.restore()
   }
   ear(false)

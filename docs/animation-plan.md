@@ -2,15 +2,19 @@
 
 **Keep the three illustrations as the standard.** Roo should look like the same character if we pause halfway through a movement. At full speed, we should feel his weight shift, see what his paws are doing and barely notice when a loop begins.
 
+**Character detail.** Keep one smooth contour from the ear root around the cheek into the neck in every pose, including the app icon. No tuft or scalloped locks under either ear. Use the [updated stretch drawing](../src/assets/roo-break.webp) for new work. The Milestone 1 recording preserves the original design.
+
+![The same moment 621 ms into the stretch. The original tuft is on the left. The new smooth cheek and neck are on the right.](./roo-reference/ear-contour.png)
+
 The first experiment is the **standing → break → standing** sequence. It contains the hardest changes in a small space, including a head turn, a changing grip and the band passing between the ears. Solving those once will also help both seated break transitions.
 
 ## What makes the movement look uneven
 
-![Two samples of the current head turn. The cheek, eye and fur below the ear change while the nose stays almost still.](./roo-head-turn.png)
+![Two samples of the original head turn. The cheek, eye and fur below the ear change while the nose stays almost still.](./roo-head-turn.png)
 
-*Standing → break at 620 ms (left) and 621 ms (right). These are two samples of the current drawing code, one millisecond apart, taken to isolate the change.*
+*Standing → break at 620 ms (left) and 621 ms (right). These baseline samples from d91c2f2 isolate the drawing change.*
 
-- **Drawing continuity.** The head pivot moves less than 0.05 pixels in the original 724-pixel drawing while [the face switches between two illustrations](../src/roo/stretch.js#L53). More frames alone would still leave that switch.
+- **Drawing continuity.** The head pivot moves less than 0.05 pixels in the original 724-pixel drawing while [the face switches between two illustrations](../src/roo/stretch.js#L52). More frames alone would still leave that switch.
 - **Leaving a loop.** [The transition](../src/RooTransition.vue#L64) starts from a fixed pose even if Roo is halfway through a sway. A click at that moment could make his hips snap back.
 - **Playback rhythm.** The [loop generator](../scripts/animate-roo.mjs) samples every 60–65 ms. The [transitions](../src/RooTransition.vue#L75) draw on display refreshes. Compare their rhythm at app size and measure any dropped frames separately in the Mac app.
 
@@ -18,8 +22,10 @@ The first experiment is the **standing → break → standing** sequence. It con
 
 ### 1 · Set the visual reference
 
-- [ ] Put the original seated, standing and stretching drawings beside the current movement samples. Mark the nose, eye, ear roots, collar, hip, paws, soles and tomato. Keep the angular outlines, grain, denim seams and warm shadows.
-- [ ] Record all nine movements below at normal speed in the Mac app. Save a strip of frames around each change of drawing, contact or loop. Note the first distracting moment before looking in slow motion.
+[Open the visual reference](./roo-reference/index.html) locally in a browser. Start with **Standing → break** or [watch the full Mac recording](./roo-reference/mac-playback.mp4) at 1×. Choose any movement to compare it with a marked original, read the first impression and inspect the time-stamped crops. The [head turn in the recording](./roo-reference/standing-break.webp) falls between 12.432 and 12.468 s. The two renders above isolate the drawing change more precisely.
+
+- [x] Put the original seated, standing and stretching drawings beside the current movement samples. Mark the nose, eye, ear roots, collar, hip, paws, soles and tomato. Keep the angular outlines, grain, denim seams and warm shadows.
+- [x] Record all nine movements below at normal speed in the Mac app. Save a strip of frames around each change of drawing, contact or loop. Note the first distracting moment before looking in slow motion.
 
 **Done when** each movement has a reference, a specific thing to protect and a short list of visible issues. Use the head turn above as the first comparison.
 

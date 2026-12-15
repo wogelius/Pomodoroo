@@ -51,3 +51,18 @@ Det indbyggede ImageGen-værktøj fik den oprindelige pauseillustration som refe
 > Use case: precise-object-edit. Edit the supplied square illustration of Roo for an animated macOS app. Add a clearly readable flat deep teal exercise resistance band stretched between Roo’s two raised fists. He holds one end in each paw, hands wrapped convincingly around it, small folded rubber tips protrude beyond both fists. The band makes an almost straight diagonal behind his ears, with a slim lighter edge, as if he has just pulled it taut overhead. Keep both arms spread in the original asymmetric upward V, and keep the original head, closed eyes, ears, body and feet, overalls, large red tomato patch, orientation, full body scale and position, yellow paper background with the original plants and ground line, square full bleed and original block-printed grain. Lock composition to the reference so this can replace one frame. Single still image, no panels, no borders and no text.
 
 </details>
+
+<details>
+<summary>Roos profil under ørerne</summary>
+
+Kinden går i en glat kurve fra øret ned til halsen i alle stillinger. Det indbyggede ImageGen-værktøj tegnede området under øret til pausebilledet og ikonet. Kun det lille udsnit blev brugt, så resten af illustrationerne kunne blive på plads. Overgangene, stillbilledet og pauseløkken bruger nu `src/assets/roo-break.webp`. `src/assets/roo-band.webp` er bevaret til sammenligning med den første optagelse.
+
+Pausebilledet blev lavet med `roo-band.webp` som udgangspunkt.
+
+> Edit the supplied square Roo illustration for use as a registered animation frame. Remove the entire dark auburn tuft of hair behind the cheek, directly below the large left-pointing ear. Remove both the broad dark bulge immediately under that ear and the smaller scalloped locks down to the nape. Show the same golden yellow paper in the space they occupied. Give Roo a single smooth, short orange contour from the root of the ear down the back of the round cheek into the existing neck, with only a narrow warm edge shadow. No hair, mane, extra lobes or strands. Preserve the two long pointed ears, the dark rim of the nearer ear, closed eye and brow, smile, muzzle, face angle, teal band, paws, pose and every other detail exactly. Keep the existing grain, colors, lighting, square framing and full body size and placement. Change only the small area below the ear.
+
+Til ikonet brugte vi det oprindelige Mac-ikon i 1024 × 1024 som første billede og den nye pauseillustration som reference. Tauri pakkede resultatet i `src-tauri/icons/icon.png` og `src-tauri/icons/icon.icns`.
+
+> Image 1 is the square Mac icon to edit. Image 2 is a reference for the smooth cheek and neck contour only. Remove the dark brown tuft behind Roo's cheek just below his large left-pointing ear in image 1, including all the bulge under the ear and scalloped locks down to his neck. Restore the warm, golden ochre, grainy paper of image 1 in the space it covered. Follow the single smooth orange curve of the cheek into the neck in image 2 with a narrow edge shadow, no hair or strands. Keep both raised fists EMPTY, with NO exercise band or other object between them. Preserve image 1 exactly everywhere else, especially its ear outlines, orange cheek, expression, arms, plants, overalls, tomato, feet, color and printed paper texture. Match the original size, registration and full-bleed square framing. No new elements, text, margins or icon frame.
+
+</details>

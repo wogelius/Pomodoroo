@@ -1,7 +1,7 @@
 <script setup>
 import { onUnmounted, ref, watch } from 'vue'
 import workPosters from './assets/roo.webp'
-import bandPoster from './assets/roo-band.webp'
+import bandPoster from './assets/roo-break.webp'
 import { poses, transition } from './roo/motion.js'
 import { createPainter } from './roo/draw.js'
 
