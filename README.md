@@ -37,11 +37,11 @@ Mac-appen bygges i `src-tauri/target/release/bundle/macos/Pomodoroo.app`.
 
 Roo skifter direkte mellem siddende arbejde, stående arbejde og pause. Hvis du skifter stilling under en pause, strækker Roo ud, indtil pausen slutter, og vender så tilbage til den valgte stilling. Med reduceret bevægelse i macOS viser appen stillbilleder. Nedtællingen følger altid pauseuret i Rust.
 
-De seks overgange tegnes på et canvas i `src/RooTransition.vue`. I `src/roo/motion.js` kan du justere varigheden og timingen af, hvornår Roo rejser sig og løfter elastikken. I `src/roo/draw.js` henter `print` detaljer fra de oprindelige illustrationer, mens `swatch` henter små udsnit af papir, pels og stof til de bevægelige former. Alle koordinater er angivet i de oprindelige illustrationers mål på 724 × 724 pixels.
+De seks overgange tegnes på et canvas i `src/RooTransition.vue`. I `src/roo/motion.js` kan du justere varigheden og timingen af, hvornår Roo rejser sig og løfter elastikken. I `src/roo/draw.js` henter `print` detaljer fra de oprindelige illustrationer, mens `swatch` henter små udsnit af papir, pels og stof til de bevægelige former. Overgangene bruger illustrationernes oprindelige koordinater på 724 × 724 pixels.
 
-I de sidste billeder af et skift falder fødderne til ro før hovedet og elastikken. `src/roo/settle.js` bruger første billede fra den næste WebP-animation til at ramme samme positur. Selve afspilningen starter først, når skiftet er færdigt.
+De små bevægelser i hver scene tegnes på samme canvas ud fra trykkene i `src/assets/roo.webp` og `src/assets/roo-break.webp`. I `src/roo/loop.js` kan du justere, hvor meget Roo bevæger sig. I `src/roo/motion.js` styrer `loopAt` rytmen og tidspunktet for næste billede. Du kan se ændringerne direkte under udvikling uden at bygge særskilte animationer.
 
-De små bevægelser i hver scene er lokale WebP-animationer i `src/assets/`. De kan justeres i `scripts/animate-roo.mjs`. Kør `node scripts/animate-roo.mjs` for at tegne dem igen. Scriptet bruger `dwebp` og `img2webp` fra libwebp. De færdige animationer følger med projektet.
+Et skift begynder i den positur, der er på skærmen. I de første 200 ms aftager bevægelsen fra den forrige scene, mens Roo flytter vægten. I `src/roo/settle.js` falder fødderne til ro før hovedet og elastikken. Det sidste billede er samtidig det første i den nye scene. Se [sammenligningen af billedfrekvenser og test af overgangene](docs/animation-plan.md#3--join-the-three-loops-to-the-transitions).
 
 <details>
 <summary>Billedprompt til Roos træningselastik</summary>

@@ -32,7 +32,7 @@
   .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 25px; padding: 19px 0; margin-top: 22px; border-block: 1px solid #d5cfbe }
   .notes b { color: #99411d; display: block; font-size: 14px; margin-bottom: 4px }
   #strip { max-width: 930px; margin: 14px auto 0 }
-  #stretch video { max-width: 653px; aspect-ratio: 16/9; background: #faf7ee }
+  details video { max-width: 653px; aspect-ratio: 16/9; background: #faf7ee }
   details { margin-top: 20px; border-top: 1px solid #d5cfbe; padding-top: 12px }
   summary { cursor: pointer; font-size: 16px; font-weight: 600; color: #233b31 }
   details p { margin: 8px 0 }
@@ -48,7 +48,7 @@
 
 <header>
   <h1>Roo in motion</h1>
-  <small><a href="#stretch">Compare the stretch</a> · Mac capture · d91c2f2 · <a href="mac-playback.mp4">Open 27.1 s film</a></small>
+  <small><a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording · 27.1 s</a></small>
 </header>
 <nav aria-label="Playback">
   <div class="row">
@@ -93,6 +93,12 @@
   </div>
   <p class="hint">Read each row from left to right. The three numbers are seconds in the full film. Each crop stays fixed across its row.</p>
   <img id="strip" alt="">
+  <details id="loops" open>
+    <summary>Milestone 3 · Leaving a loop</summary>
+    <p>Each action starts halfway through a loop. When the label turns red, watch the hip at 2.60 s, the elastic at 5.92 s and the nose at 9.14 s.</p>
+    <video controls loop muted playsinline preload="auto" src="loop-handoffs.mp4" aria-label="Three changes of posture, with the old playback on the left and Milestone 3 on the right"></video>
+    <p><a href="loop-handoffs.mp4">Open the 10.1 s comparison</a> · WebKit rendered both versions on the same timeline. The left side uses the original decoded idle frames from 511439c. The right side carries the current pose into each move.</p>
+  </details>
   <details id="stretch" open>
     <summary>Milestone 2 · Standing → break → standing</summary>
     <p>Watch Roo’s paws close around the elastic and his eye close as he looks up. On the way down, the band goes slack before the paws reach the keys.</p>

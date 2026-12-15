@@ -1,18 +1,10 @@
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { ease, lerp } from './motion.js'
 
-// Render the illustrated loops at authoring time. The app only decodes the active WebP.
-const assets = fileURLToPath(new URL('../src/assets/', import.meta.url))
+// Original 724px prints sampled on the same 608px canvas as the transitions.
 const size = 608
+export { size as loopSize }
 const step = 8
 const cells = size / step
-function ease(value) {
-  const t = Math.max(0, Math.min(1, value))
-  return t * t * (3 - 2 * t)
-}
 const beat = phase => (1 - Math.cos(phase * 2 * Math.PI)) / 2
 const pulse = (phase, start, end) => phase <= start || phase >= end ? 0 : beat((phase - start) / (end - start))
 
@@ -47,23 +39,34 @@ function standing(phase) {
   ]
 }
 
-const scenes = [
-  { name: 'sitting', source: 'roo.webp', crop: 0, frames: 60, delay: 60, field: t => displacement(sitting(t)) },
-  { name: 'standing', source: 'roo.webp', crop: 1448, frames: 80, delay: 65, field: t => displacement(standing(t)) },
-  { name: 'break', source: 'roo-break.webp', crop: 0, frames: 72, delay: 60, field: stretchField },
-]
-
-function displacement(pins) {
+// Ease pin travel, never the pictures. Both work poses already have a
+// raised paw in frame zero and the tail is a little behind the hips.
+export function loopField(scene, loop) {
+  const { value = 0, weight = 1 } = loop ?? {}
+  if (scene === 'break') return stretchField(value * weight)
+  const pose = scene === 'sitting' ? sitting : standing
+  const pins = pose(value)
+  if (weight !== 1) {
+    const start = pose(0)
+    pins.forEach((pin, i) => {
+      pin[4] = lerp(start[i][4], pin[4], weight)
+      pin[5] = lerp(start[i][5], pin[5], weight)
+    })
+  }
   const stride = cells + 1
   const field = new Float32Array(stride * stride * 2)
-  for (let row = 0; row <= cells; row++) {
-    for (let col = 0; col <= cells; col++) {
-      const offset = (row * stride + col) * 2
-      for (const [cx, cy, rx, ry, dx, dy, plateau = .23] of pins) {
+  for (const [cx, cy, rx, ry, dx, dy, plateau = .23] of pins) {
+    const x0 = Math.max(0, Math.ceil((cx + dx - rx) * cells))
+    const y0 = Math.max(0, Math.ceil((cy + dy - ry) * cells))
+    const x1 = Math.min(cells, (cx + dx + rx) * cells)
+    const y1 = Math.min(cells, (cy + dy + ry) * cells)
+    for (let row = y0; row <= y1; row++) {
+      const y = (row / cells - cy - dy) / ry
+      for (let col = x0; col <= x1; col++) {
         const x = (col / cells - cx - dx) / rx
-        const y = (row / cells - cy - dy) / ry
         const radius = Math.sqrt(x * x + y * y)
-        const weight = 1 - ease((radius - plateau) / (1 - plateau))
+        const weight = 1 - ease(plateau, 1, radius)
+        const offset = (row * stride + col) * 2
         field[offset] -= dx * weight * size
         field[offset + 1] -= dy * weight * size
       }
@@ -74,9 +77,8 @@ function displacement(pins) {
 
 // For the band, rotate each arm about its shoulder and keep both edges of the
 // rubber attached to each grip. The control points are pixels in the 724px print.
-function stretchField(phase) {
+function stretchField(relax) {
   const field = new Float32Array((cells + 1) ** 2 * 2)
-  const relax = ease((phase - .07) / .37) - ease((phase - .55) / .37)
   if (!relax) return field
   const fixed = [
     [0,0],[108,0],[210,0],[351,0],[493,0],[580,0],[12,84],[18,177],[44,275],
@@ -124,43 +126,42 @@ function stretchField(phase) {
   }
   // Moving least squares fits a local similarity transform from the posed
   // landmarks back to the print. This keeps the face and the fists in proportion.
-  const weights = new Float64Array(points.length)
+  const coords = Float64Array.from(points.flat())
   for (let row = 0; row <= cells; row++) {
     for (let col = 0; col <= cells; col++) {
       const x = col / cells * 724, y = row / cells * 724
-      if (x > 580 || y > 350 || (x >= 390 && x <= 430 && y >= 76 && y <= 120)) continue
+      // Pin the nose and the tomato patch beneath the independent timer.
+      const move = 1 - ease(315, 380, x) * ease(215, 255, y)
+      if (!move || x > 580 || y > 350 || (x >= 390 && x <= 430 && y >= 76 && y <= 120)) continue
       let sum = 0, destX = 0, destY = 0, srcX = 0, srcY = 0
-      for (let i = 0; i < points.length; i++) {
-        const [sx, sy, dx, dy] = points[i]
+      let norm = 0, dot = 0, cross = 0
+      for (let i = 0; i < coords.length; i += 4) {
+        const sx = coords[i], sy = coords[i+1], dx = coords[i+2], dy = coords[i+3]
         const distance = (x - dx) ** 2 + (y - dy) ** 2
         const w = 1 / Math.max(.001, distance * distance)
-        weights[i] = w
         sum += w
         destX += w * dx; destY += w * dy
         srcX += w * sx; srcY += w * sy
+        norm += w * (dx * dx + dy * dy)
+        dot += w * (dx * sx + dy * sy)
+        cross += w * (dx * sy - dy * sx)
       }
       destX /= sum; destY /= sum; srcX /= sum; srcY /= sum
-      let norm = 0, dot = 0, cross = 0
-      for (let i = 0; i < points.length; i++) {
-        const [sx, sy, dx, dy] = points[i]
-        const px = dx - destX, py = dy - destY
-        const qx = sx - srcX, qy = sy - srcY, w = weights[i]
-        norm += w * (px * px + py * py)
-        dot += w * (px * qx + py * qy)
-        cross += w * (px * qy - py * qx)
-      }
+      norm -= sum * (destX * destX + destY * destY)
+      dot -= sum * (destX * srcX + destY * srcY)
+      cross -= sum * (destX * srcY - destY * srcX)
       const u = x - destX, v = y - destY
       const offset = (row * (cells + 1) + col) * 2
-      field[offset] = (srcX + (dot * u - cross * v) / norm - x) * size / 724
-      field[offset + 1] = (srcY + (cross * u + dot * v) / norm - y) * size / 724
+      field[offset] = (srcX + (dot * u - cross * v) / norm - x) * size / 724 * move
+      field[offset + 1] = (srcY + (cross * u + dot * v) / norm - y) * size / 724 * move
     }
   }
   return field
 }
 
-function renderFrame(pixels, field) {
+export function renderFrame(pixels, field, output) {
   const stride = (cells + 1) * 2
-  const output = Buffer.from(pixels)
+  output.set(pixels)
   for (let row = 0; row < cells; row++) {
     for (let col = 0; col < cells; col++) {
       const top = row * stride + col * 2
@@ -181,38 +182,15 @@ function renderFrame(pixels, field) {
           const sy = Math.max(0, Math.min(size - 1.001, y + leftY * (1 - fx) + rightY * fx))
           const x0 = Math.floor(sx), y0 = Math.floor(sy)
           const ax = sx - x0, ay = sy - y0
-          const upper = (y0 * size + x0) * 3, lower = upper + size * 3
-          const dest = (y * size + x) * 3
+          const upper = (y0 * size + x0) * 4, lower = upper + size * 4
+          const dest = (y * size + x) * 4
           for (let channel = 0; channel < 3; channel++) {
-            const a = pixels[upper+channel] * (1 - ax) + pixels[upper+3+channel] * ax
-            const b = pixels[lower+channel] * (1 - ax) + pixels[lower+3+channel] * ax
-            output[dest+channel] = Math.round(a * (1 - ay) + b * ay)
+            const a = pixels[upper+channel] * (1 - ax) + pixels[upper+4+channel] * ax
+            const b = pixels[lower+channel] * (1 - ax) + pixels[lower+4+channel] * ax
+            output[dest+channel] = a * (1 - ay) + b * ay
           }
         }
       }
     }
   }
-  return output
-}
-
-const temporary = mkdtempSync(join(tmpdir(), 'pomodoroo-animation-'))
-try {
-  for (const scene of scenes) {
-    const source = join(temporary, 'source.ppm')
-    execFileSync('dwebp', [join(assets, scene.source), '-quiet', '-crop', String(scene.crop), '0', '724', '724',
-      '-resize', String(size), String(size), '-ppm', '-o', source])
-    const ppm = readFileSync(source)
-    const pixels = ppm.subarray(-size * size * 3)
-    const header = ppm.subarray(0, ppm.length - pixels.length)
-    const files = []
-    for (let frame = 0; frame < scene.frames; frame++) {
-      const file = join(temporary, frame + '.ppm')
-      writeFileSync(file, Buffer.concat([header, renderFrame(pixels, scene.field(frame / scene.frames))]))
-      files.push(file)
-    }
-    execFileSync('img2webp', ['-loop', '0', '-kmin', '0', '-lossy', '-q', '82', '-m', '4',
-      '-d', String(scene.delay), ...files, '-o', join(assets, 'roo-' + scene.name + '-loop.webp')], { stdio: 'inherit' })
-  }
-} finally {
-  rmSync(temporary, { recursive: true, force: true })
 }

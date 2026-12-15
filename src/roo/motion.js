@@ -13,6 +13,28 @@ export function ease(start, end, value) {
   return t * t * (3 - 2 * t)
 }
 
+// Sample from the start of the loop, so a late callback never lengthens it.
+// The break holds at both ends of the pull, including across the repeat.
+const loops = {
+  sitting: { frames: 60, delay: 60 },
+  standing: { frames: 80, delay: 65 },
+  break: { frames: 72, delay: 60 },
+}
+
+export function loopAt(scene, elapsed) {
+  const { frames, delay } = loops[scene]
+  function sample(index) {
+    const phase = (index % frames) / frames
+    return scene === 'break' ? ease(.07, .44, phase) - ease(.55, .92, phase) : phase
+  }
+  const index = Math.floor(elapsed / delay)
+  const value = sample(index)
+  let next = index + 1
+  while (sample(next) === value) next++
+  const pose = value ? { ...poses[scene], loop: { scene, value, weight: 1 } } : poses[scene]
+  return { pose, next: next * delay }
+}
+
 // The feet settle before the shoulders. The final nod (or the pull on the
 // band) continues to the end of the move. Key this to pose, not wall time,
 // so a click in the middle can reuse the same drawing in either direction.
@@ -44,13 +66,21 @@ export function transition(from, scene) {
   return {
     duration,
     at(ms) {
+      if (ms <= 0) return from
+      if (ms >= duration) return to
       const t = ms / duration
       const early = ease(0, 1 - delay, t)
       const late = ease(delay, 1, t)
-      return {
+      const position = {
         seat: lerp(from.seat, to.seat, goingOnBreak ? early : late),
         stretch: lerp(from.stretch, to.stretch, goingOnBreak ? late : early),
       }
+      // Move the offsets of the last displayed print back to their first
+      // frame during the weight shift. A second click inherits what's left.
+      if (from.loop && ms < 200) {
+        position.loop = { ...from.loop, weight: from.loop.weight * (1 - ease(0, 200, ms)) }
+      }
+      return position
     },
   }
 }

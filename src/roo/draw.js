@@ -2,6 +2,7 @@ import { closingKeys, ease } from './motion.js'
 import { drawBackdrop, drawFurniture, light } from './room.js'
 import { bodyPose, drawRoo } from './roo.js'
 import { settle } from './settle.js'
+import { loopSize, loopField, renderFrame } from './loop.js'
 
 // Art direction and pivot points are in the original prints' 724px coordinates.
 const size = 724
@@ -76,11 +77,39 @@ function ink(ctx, work, band) {
   return { ctx, path, oval, gradient, print, swatch }
 }
 
+// Reuse a single sheet for the active print. The transition and the idle
+// loop sample the same frame zero, including on the very first visit.
+function loopPainter(pen, work, band) {
+  const sheet = surface(loopSize, loopSize)
+  // Keep the pixel buffer on the CPU. Rapid putImageData/drawImage pairs
+  // on an accelerated sheet can swap red and blue in WebKit.
+  const ctx = sheet.getContext('2d', { alpha: false, willReadFrequently: true })
+  ctx.scale(loopSize / size, loopSize / size)
+  const { print } = ink(ctx, work, band)
+  const frame = ctx.createImageData(loopSize, loopSize)
+  let pixels, scene, previous
+  return (keys, loop) => {
+    if (scene !== keys.scene) {
+      scene = keys.scene
+      print(scene)
+      pixels = ctx.getImageData(0, 0, loopSize, loopSize).data
+      previous = null
+    }
+    if (previous !== loop) {
+      renderFrame(pixels, loopField(scene, loop), frame.data)
+      ctx.putImageData(frame, 0, 0)
+      previous = loop
+    }
+    settle(pen, keys, sheet)
+  }
+}
+
 export function createPainter(canvas, work, band) {
   const ctx = canvas.getContext('2d', { alpha: false })
   ctx.scale(canvas.width / size, canvas.height / size)
   ctx.lineCap = ctx.lineJoin = 'round'
   const pen = ink(ctx, work, band)
+  const paintLoop = loopPainter(pen, work, band)
   const rooms = {}
   function background(panel, opacity) {
     if (opacity <= 0) return
@@ -94,11 +123,11 @@ export function createPainter(canvas, work, band) {
     ctx.globalAlpha = 1
   }
 
-  return (position, firstFrames) => {
+  return position => {
     const keys = closingKeys(position)
     const { seat, stretch } = keys
-    const first = firstFrames?.get(keys.scene)
-    if (keys.chest === 1) return settle(pen, keys, first)
+    const loop = position.loop?.scene === keys.scene ? position.loop : undefined
+    if (keys.chest === 1) return paintLoop(keys, loop)
     const pose = bodyPose(keys)
     background('standing', 1)
     background('sitting', seat)
@@ -107,6 +136,6 @@ export function createPainter(canvas, work, band) {
     drawFurniture(pen, pose)
     drawRoo(pen, pose)
 
-    if (keys.legs || keys.head) settle(pen, keys, first)
+    if (keys.legs || keys.head) paintLoop(keys, loop)
   }
 }

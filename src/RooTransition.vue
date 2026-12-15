@@ -1,14 +1,17 @@
 <script setup>
-import { onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import workPosters from './assets/roo.webp'
 import bandPoster from './assets/roo-break.webp'
-import { poses, transition } from './roo/motion.js'
+import { loopAt, transition } from './roo/motion.js'
 import { createPainter } from './roo/draw.js'
+import { loopSize } from './roo/loop.js'
 
 const props = defineProps({ scene: String, visible: Boolean, poster: Object })
 const canvas = ref(null)
-const phase = ref('idle')
+const phase = ref('poster')
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+const reduced = ref(reduce.matches)
+const ready = ref(false)
 const work = new Image()
 const band = new Image()
 work.src = workPosters
@@ -17,86 +20,75 @@ band.src = bandPoster
 let paint
 let pose
 let frame
-const firstFrames = new Map()
-
-// Decode the default frame without starting playback. In the keyboard
-// loops the paws are already a few pixels away from the original drawing.
-async function prepareLoop(scene, url) {
-  if (firstFrames.has(scene)) return
-  firstFrames.set(scene, null)
-  try {
-    const response = await fetch(url)
-    const first = await createImageBitmap(await response.blob())
-    if (firstFrames.has(scene)) firstFrames.set(scene, first)
-    else first.close()
-  } catch {
-    // The full-resolution poster remains usable if bitmap decoding fails.
-    firstFrames.delete(scene)
-  }
-}
+let timer
 
 function stop() {
   cancelAnimationFrame(frame)
+  clearTimeout(timer)
+}
+
+// Wake only for the next distinct print. Keep the pose actually painted,
+// even if a click arrives after the next beat but before its callback.
+function playLoop(scene) {
+  const start = performance.now()
+  function draw() {
+    const sample = loopAt(scene, performance.now() - start)
+    pose = sample.pose
+    paint(pose)
+    timer = setTimeout(draw, Math.ceil(start + sample.next - performance.now()))
+  }
+  draw()
   phase.value = 'idle'
-  pose = null
 }
 
-// Keep the finished canvas over the poster until WebKit has decoded the
-// loop. A late load event for the still must not uncover it too early.
-function showLoop(event) {
-  if (phase.value !== 'landing') return
-  if (event.type === 'error' || event.target.currentSrc === new URL(props.poster.loop, document.baseURI).href) stop()
-}
-
-// Only a visible scene change starts a transition, never a timer tick.
-watch([() => props.scene, () => props.visible], ([scene, visible], [previous, wasVisible]) => {
-  // Don't cache empty fabric or background patterns while an image is
-  // still loading. Its dimensions can be available before its pixels.
-  const ready = work.complete && work.naturalWidth && band.complete && band.naturalWidth
-  if (!visible || !wasVisible || reduce.matches || !ready) {
-    stop()
+watch([() => props.scene, () => props.visible && ready.value && !reduced.value], ([scene, active]) => {
+  stop()
+  if (!active) {
+    phase.value = 'poster'
+    pose = null
     return
   }
 
-  cancelAnimationFrame(frame)
-  prepareLoop(scene, props.poster.loop)
   paint ??= createPainter(canvas.value, work, band)
-  const motion = transition(pose ?? poses[previous], scene)
+  if (!pose) return playLoop(scene)
+  const motion = transition(pose, scene)
   const start = performance.now()
   function draw(now) {
-    if (now - start >= motion.duration) {
-      pose = poses[scene]
-      paint(pose, firstFrames)
-      phase.value = 'landing'
-      return
-    }
+    if (now - start >= motion.duration) return playLoop(scene)
     pose = motion.at(now - start)
-    paint(pose, firstFrames)
+    paint(pose)
     frame = requestAnimationFrame(draw)
   }
   phase.value = 'moving'
-  draw(start)
+  // The exact starting pose is already on screen.
+  frame = requestAnimationFrame(draw)
 })
 
-reduce.addEventListener('change', stop)
+function onReduce() {
+  reduced.value = reduce.matches
+}
+
+onMounted(async () => {
+  reduce.addEventListener('change', onReduce)
+  try {
+    await Promise.all([work.decode(), band.decode()])
+    ready.value = true
+  } catch {
+    // Leave the matching still visible if either print can't be decoded.
+  }
+})
+
 onUnmounted(() => {
   stop()
-  for (const first of firstFrames.values()) first?.close()
-  firstFrames.clear()
-  reduce.removeEventListener('change', stop)
+  reduce.removeEventListener('change', onReduce)
 })
 </script>
 
 <template>
-  <!-- Load the idle loop only after the landing. Otherwise the WebP is
-       already a second into its next movement when the canvas disappears. -->
-  <picture :key="scene">
-    <source v-if="visible && phase !== 'moving'" media="(prefers-reduced-motion: no-preference)" :srcset="poster.loop">
-    <img :src="poster.still" :alt="poster.alt" width="608" height="608" draggable="false"
-      @load="showLoop" @error="showLoop">
-  </picture>
+  <img :src="poster.still" :alt="poster.alt" width="724" height="724" draggable="false">
+  <canvas ref="canvas" :hidden="phase === 'poster'" :class="{ moving: phase === 'moving' }"
+    :width="loopSize" :height="loopSize" aria-hidden="true"></canvas>
   <slot />
-  <canvas ref="canvas" :hidden="phase === 'idle'" width="608" height="608" aria-hidden="true"></canvas>
 </template>
 
 <style scoped>

@@ -16,11 +16,10 @@ export function aroundCollar(ctx, keys) {
   ctx.translate(-pivot, -collar)
 }
 
-export function settle({ ctx, print }, keys, first) {
+export function settle({ ctx }, keys, sheet) {
   const { waist, collar, mask } = frames[keys.scene]
   function drawFrame() {
-    if (first) ctx.drawImage(first, 0, 0, 724, 724)
-    else print(keys.scene)
+    ctx.drawImage(sheet, 0, 0, 724, 724)
   }
   function panel(top, bottom, amount) {
     if (!amount) return

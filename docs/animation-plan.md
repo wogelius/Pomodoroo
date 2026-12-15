@@ -15,8 +15,8 @@ The first experiment is the **standing → break → standing** sequence. It con
 *Standing → break at 620 ms (left) and 621 ms (right). These baseline samples from d91c2f2 isolate the drawing change.*
 
 - **Drawing continuity.** In the [original head turn](./roo-head-turn.png), the face switched between two illustrations while the head pivot moved less than 0.05 pixels in the 724-pixel drawing. Adding frames alone would have left that switch in place.
-- **Leaving a loop.** [The transition](../src/RooTransition.vue#L64) starts from a fixed pose even if Roo is halfway through a sway. A click at that moment could make his hips snap back.
-- **Playback rhythm.** The [loop generator](../scripts/animate-roo.mjs) samples every 60–65 ms. The [transitions](../src/RooTransition.vue#L75) draw on display refreshes. Compare their rhythm at app size and measure any dropped frames separately in the Mac app.
+- **Leaving a loop.** Through Milestone 2, the transition started from a fixed pose. A click halfway through a sway could make Roo’s hips snap back. [Playback](../src/RooTransition.vue) now keeps the last pose drawn.
+- **Playback rhythm.** The [loops](../src/roo/motion.js) sample every 60–65 ms. The transitions draw on display refreshes. Milestone 3 compares the two rhythms at app size. Milestone 5 covers dropped frames in the Mac app.
 
 ## Five milestones
 
@@ -37,18 +37,35 @@ The first experiment is the **standing → break → standing** sequence. It con
 - [x] Pivot the ears, shoulders and forearms with their grain. The paper stays still. Each [paw](../src/roo/stretch.js) curls along one outline. The same two points anchor the elastic and the folded tips from pickup to full reach.
 - [x] Lift the paws off the keys before they close around the slack band. The eyes close as the arms rise. The foot lands before the ears and band settle. On the way down, the band relaxes before the fingers reach the keyboard.
 
-At app size, the head turns through 620–621 ms without a visible jump. The open paw and fist no longer overlap, and both grips hold as the elastic passes behind the muzzle. The [motion tests](../tests/roo-motion.test.js) check the order of contact, the moving landmarks and mid-action reversals. The comparison uses matched WebKit renders from fixed poses. Matching a running sway and measuring frame timing in the Mac app remain in milestones 3 and 5.
+At app size, the head turns through 620–621 ms without a visible jump. The open paw and fist no longer overlap, and both grips hold as the elastic passes behind the muzzle. The [motion tests](../tests/roo-motion.test.js) check the order of contact, the moving landmarks and mid-action reversals. This comparison uses matched WebKit renders from fixed poses. Milestone 3 shows what happens when Roo is already moving.
 
 ### 3 · Join the three loops to the transitions
 
-- [ ] Preserve the different rhythms below. Match the pose and direction of travel across each repeat. Reuse those poses for transitions.
-- [ ] Compare the same 3.60 s sitting loop at 60 frames × 60 ms and 120 frames × 30 ms. Keep the movement and artwork identical. Only extend the higher rate to other loops if it visibly helps at app size and the file size and CPU cost are acceptable.
-- [ ] Test leaving each loop at the start, quarter, midpoint and three-quarter mark. Start with the largest sway. If it snaps back, carry the current offsets into the first part of the move and ease them out as Roo shifts weight. If native WebP playback cannot expose the pose reliably, prototype timeline control on the standing loop first.
-- [ ] Land on the destination loop's first frame. Check both the first visit and a repeat visit after the images have loaded.
+[Watch all three departures](./roo-reference/loop-handoffs.mp4) or [compare them at app size](./roo-reference/index.html#loops). The red labels mark each action. Watch the hip at 2.60 s, the elastic at 5.92 s and the nose at 9.14 s. The left side shows `511439c` and the right shows Milestone 3.
+
+- [x] Keep the typing phrases, trailing tail and held stretch. Check the pose and direction across three repeats of each loop.
+- [x] Compare the same 3.60 s sitting movement at 60 frames × 60 ms and 120 frames × 30 ms. Keep the original rates for all three loops.
+- [x] Leave each loop in both directions at the start, quarter, midpoint and three-quarter mark. Start with the widest standing sway.
+- [x] Match the destination’s first frame on the first and subsequent visits.
+
+**From the widest sway.** The old WebP player couldn’t tell us which frame was on screen. We tried controlling the standing loop on the transition canvas first. All three [loops](../src/roo/loop.js) now sample the original prints there. A click uses the last visible pose, even if a callback is late. Its offsets ease out over the first 200 ms of the move. A second click carries the remaining offsets forward. The [landing](../src/roo/settle.js) uses the very same frame that starts the next loop.
+
+**Seated comparison at 310 × 310.** The extra samples made the small upward taps smoother. The head nod and ear flick read clearly at both rates. The improvement at the keyboard felt too small to double the number of redraws throughout a work session.
+
+| Same seated print and motion | Animated WebP | CPU time to decode one loop | Canvas time per loop |
+| --- | ---: | ---: | ---: |
+| 60 × 60 ms | 386,196 bytes | 30 ms | 89 ms |
+| 120 × 30 ms | 599,936 bytes | 49 ms | 180 ms |
+
+The WebP trial used the generator from `511439c` with only the sample count and delay changed. The decode column measures libwebp CPU time over repeated full decodes. The canvas column averages three warm loops in an offscreen Mac WKWebView, timing each paint through a one-pixel readback. The same check averaged 2.0 ms per standing frame and 2.8 ms per break frame. The player sleeps between samples and through the holds in the stretch. It ships neither WebP variant and reuses a single 608 × 608 sheet. These local measurements exclude display scheduling and the workday UI.
+
+**Checks.** All 24 WebKit departures matched the preceding frame pixel for pixel. First and repeat landings matched frame zero. The [loop tests](../tests/roo-loop.test.js) cover the seams, pinned details, the largest sway and redirects during the shift and landing. A rapid capture test exposed swapped red and blue channels in WebKit. Keeping the pixel buffer on a separate canvas with `willReadFrequently` passed 9,360 app-sized samples. An offline run of the built UI also checked interruption, Reduce Motion, the tomato ring and the running countdown. Full Mac app timing remains in Milestone 5.
 
 **Done when** each loop repeats three times without an obvious seam and all 24 departures (six directions × four starting points) respond immediately without a posture reset.
 
 ### 4 · Finish the remaining four directions
+
+During milestones 4 and 5, note the direction and timestamp whenever Roo’s colors or proportions change between a transition and an idle pose. Fix changes that break the movement, such as a sliding foot or a paw losing its grip. Save the rest for the [artwork pass](#artwork-pass-after-milestone-5).
 
 - [ ] First do sitting ↔ standing. Establish the weight transfer, foot contact and stool clearance before polishing the head, clothing and tail.
 - [ ] Then combine that movement with the approved stretch for sitting ↔ break. Overlap the reach with the rise. Give the return its own timing so the stool arrives before Roo sits. Keep both paths direct.
@@ -63,6 +80,14 @@ At app size, the head turns through 620–621 ms without a visible jump. The ope
 - [ ] Keep the [motion tests](../tests/roo-motion.test.js), add checks around drawing changes and interrupted landings, run `npm test` and save the approved clips for future comparisons.
 
 **Done when** all nine rows pass in the app, the timer stays independent of playback and no action waits for a movement to finish.
+
+## Artwork pass after Milestone 5
+
+**Match moving Roo to the three original prints.** The idle loops use the full illustrations. The transitions redraw parts of Roo, so the pose can move smoothly while the palette or silhouette changes. On the right of the [Milestone 3 comparison](./roo-reference/loop-handoffs.mp4), compare Roo at 3.48 s and 3.76 s. His arms are overhead in both frames. Look at the denim shade and the shape of the cheek and ears.
+
+- [ ] Compare the closest transition and idle poses side by side at the same scale for all six directions. Use each scene’s own print to preserve its lighting.
+- [ ] Match the fur, muzzle, denim, shadows and grain. Overlay the silhouettes to check head size, ear length, shoulder width, limbs and tail.
+- [ ] Replay the same moves at app size with the approved timing. Roo should still look like the same drawing as he starts moving and settles.
 
 ## Review sheet
 
@@ -80,4 +105,4 @@ Current durations are baselines. Adjust them after the drawings and contacts wor
 | Sitting → break | 1.42 s | One rise flows into a reach without stopping at the standing desk. |
 | Break → sitting | 1.42 s | The band lowers, the stool arrives and the body settles before typing resumes. |
 
-The [source illustrations](../src/assets/), [loop generator](../scripts/animate-roo.mjs), [timing](../src/roo/motion.js), [body](../src/roo/roo.js), [room](../src/roo/room.js) and [landing](../src/roo/settle.js) are the starting points for the work.
+The [source illustrations](../src/assets/), [loops](../src/roo/loop.js), [timing](../src/roo/motion.js), [body](../src/roo/roo.js), [room](../src/roo/room.js) and [landing](../src/roo/settle.js) are the starting points for the work.

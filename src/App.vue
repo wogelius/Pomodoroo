@@ -5,9 +5,6 @@ import { listen } from '@tauri-apps/api/event'
 import RooTransition from './RooTransition.vue'
 import workPosters from './assets/roo.webp'
 import bandPoster from './assets/roo-break.webp'
-import sittingLoop from './assets/roo-sitting-loop.webp'
-import standingLoop from './assets/roo-standing-loop.webp'
-import breakLoop from './assets/roo-break-loop.webp'
 
 const day = ref(null)
 const now = ref(Date.now() / 1000)
@@ -20,9 +17,9 @@ let timer
 let unlisten
 
 const scenes = {
-  sitting: { loop: sittingLoop, still: workPosters, status: 'Sidder ned', alt: 'Roo sidder ved bordet og taster med poterne.' },
-  standing: { loop: standingLoop, still: workPosters, status: 'Står op', alt: 'Roo flytter vægten, mens han arbejder ved sit hævede bord.' },
-  break: { loop: breakLoop, still: bandPoster, status: 'På pause', alt: 'Roo strækker en grøn træningselastik mellem sine løftede poter. Tomaten på smækken tæller pausen ned.' },
+  sitting: { still: workPosters, status: 'Sidder ned', alt: 'Roo sidder ved bordet og taster med poterne.' },
+  standing: { still: workPosters, status: 'Står op', alt: 'Roo flytter vægten, mens han arbejder ved sit hævede bord.' },
+  break: { still: bandPoster, status: 'På pause', alt: 'Roo strækker en grøn træningselastik mellem sine løftede poter. Tomaten på smækken tæller pausen ned.' },
 }
 const remaining = computed(() => Math.max(0, Math.ceil((day.value?.breakEndsAt ?? 0) - now.value)))
 const breakFraction = computed(() => {
