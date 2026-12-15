@@ -1,6 +1,7 @@
 import { ease, lerp } from './motion.js'
 import { aroundCollar } from './settle.js'
-import { drawArms, drawHead } from './stretch.js'
+import { drawHead, headPose } from './head.js'
+import { drawArms, stretchPose } from './stretch.js'
 
 function tail({ ctx, path, gradient, swatch }, { seat, step, lean }, x, y) {
   // Land both edges of the tail on the printed silhouette. The tip follows
@@ -85,7 +86,8 @@ function legs(pen, { seat, step, lean }, x, y, waist) {
   path(back, gradient(x, y, 147, 87, '#141d23ad', '#20272b36', '#0a0f16a8'))
   cuff(pen, rear-9, 600-stride, .02-.08*step, 59)
 
-  foot(pen, ankle, 598, angle, .96 + .04 * seat - .1 * step, false)
+  // Match the near sole's lower perspective line in the wide stance.
+  foot(pen, ankle, 598 + 5*step, angle, .96 + .04 * seat - .1 * step, false)
   const front = ankle + width
   const hem = 598
   const thigh = knee - 158 * ease(.07, 1, seat)
@@ -121,25 +123,32 @@ function legs(pen, { seat, step, lean }, x, y, waist) {
   cuff(pen, ankle-5, hem-2, angle * .46, width+4)
 }
 
-function drawNeck({ ctx, path, gradient, swatch }, { seat, lift }, { x, y, waist, shoulder, top, headX, headY, bib, button, side }) {
+function drawNeck({ ctx, path, gradient, swatch }, { seat, lift }, { x, y, waist, shoulder, top, head, bib, button, side }) {
+  const { x: headX, y: headY, neckX, neckY } = head
   const jaw = headX - 18 - 12*seat + 35*lift
   const chin = headY + 24 + 11*lift
   const collar = top - 35 - 4*lift
   const throat = shoulder + 21 + 4*seat + 16*lift
   const edge = throat + 18 + 4*seat + 18*lift
   const back = shoulder - 26 - 5*seat + 28*lift
-  const nape = `M${headX-27-10*seat} ${headY-33+16*lift}
-    C${headX-54-16*seat+12*lift} ${headY+8} ${back+2} ${top-64} ${back} ${top-18}`
+  const nape = `M${neckX} ${neckY}
+    C${neckX-12+22*lift-8*seat} ${neckY+23} ${back} ${top-64} ${back} ${top-18}`
   const fur = `${nape}
     Q${shoulder-26+43*lift} ${top+50} ${x+9*lift} ${y}
     L${waist-4} ${y} Q${side+13} ${button} ${side-9} ${button}
-    L${throat} ${collar} L${jaw+8} ${chin-6}Z`
-  path(fur, swatch('sitting', 43, 532, 37, 55))
-  path(fur, gradient(back-6, top-18, 60, 17-28*lift+7*seat, '#9d2907bf', '#e7660644', '#ff981abe'))
+    L${throat} ${collar} L${jaw+8} ${chin-6}L${headX-8} ${headY}Z`
   ctx.save()
   ctx.clip(new Path2D(fur))
+  ctx.save()
+  ctx.translate(headX, headY)
+  ctx.rotate(head.angle)
+  ctx.scale(head.scale, head.scale)
+  ctx.fillStyle = swatch('sitting', 43, 532, 37, 55)
+  ctx.fillRect(-240, -100, 440, 500)
+  ctx.restore()
+  path(fur, gradient(back, neckY, 0, top-neckY, '#ac340800', '#be40057a', '#f0820a59'))
   path(nape, null, '#80250183', 7)
-  path(fur, gradient(jaw, chin-2, 0, 40, '#a1330091', '#bb4c0000'))
+  path(fur, gradient(jaw-34, chin, 46, 3, '#9e340100', '#ac33026e'))
   ctx.restore()
 
   // Follow the underside of the muzzle down to the bib. Use the actual
@@ -148,7 +157,7 @@ function drawNeck({ ctx, path, gradient, swatch }, { seat, lift }, { x, y, waist
     C${jaw-19+9*lift} ${chin+15} ${throat-7-6*lift} ${collar-25} ${throat} ${collar}
     L${bib-7} ${button-4} H${side-4}
     Q${edge+15} ${collar+21} ${edge} ${collar}
-    C${edge-9} ${collar-19} ${jaw-2} ${chin+22} ${jaw+28-5*lift} ${chin+7-15*lift}Z`
+    C${edge-9} ${collar-19} ${jaw-2+7*lift} ${chin+22} ${jaw+28+5*lift} ${chin+7-15*lift}Z`
   ctx.save()
   ctx.clip(new Path2D(chest))
   path(chest, swatch('standing', 313, 201, 10, 22))
@@ -168,17 +177,16 @@ function drawNeck({ ctx, path, gradient, swatch }, { seat, lift }, { x, y, waist
   ctx.restore()
 }
 
-function overalls(pen, pose, x, y, waist, shoulder, top, headX, headY) {
+function overalls(pen, pose, x, y, waist, shoulder, top, head) {
   const { ctx, path, gradient, swatch, print } = pen
   const { seat, lift } = pose
   const bib = shoulder + 44 + 6*seat + 25*lift
   const button = top + 8 + 4*seat + 14*lift
   const side = bib + 31 + 32*lift
-  drawNeck(pen, pose, { x, y, waist, shoulder, top, headX, headY, bib, button, side })
+  drawNeck(pen, pose, { x, y, waist, shoulder, top, head, bib, button, side })
 
   const cloth = swatch('standing', 251, 430, 52, 77)
-  // The strap and the opening share their endpoints. As the arm rises,
-  // the back of the strap slides up and the side seam curves under the arm.
+  // As the strap rises, reveal the short denim seam just below the fold.
   const strap = shoulder - 28 - 10*seat + 30*lift
   const rim = top - 4 + 11*seat - 32*lift
   const armhole = strap + 9*(1-lift)
@@ -189,8 +197,12 @@ function overalls(pen, pose, x, y, waist, shoulder, top, headX, headY) {
   const arch = top - 44 - 14*seat
   const inset = bib - 17 + 7*lift
   const inner = `C${shoulder+16+22*lift} ${arch+13+11*lift} ${armhole+5} ${arch+12} ${armhole} ${rim+1}`
-  const opening = `
-    C${armhole-3+21*lift+7*upright} ${top+24} ${pit-11*(1-lift)+6*upright} ${low} ${pit+15*(1-lift)} ${low}
+  const raised = ease(.12, .58, lift)
+  const seamX = lerp(strap, pit-3, raised)
+  const seamY = lerp(rim, low-22, raised)
+  const opening = `L${seamX+9*(1-raised)} ${seamY}
+    C${lerp(armhole-3+7*upright, pit-2, raised)} ${lerp(top+24, low-21, raised)}
+    ${lerp(pit-11+6*upright, pit-2, raised)} ${low} ${pit+15*(1-lift)} ${low}
     C${shoulder+23+39*lift} ${low+5} ${bib-22+17*lift} ${top+41} ${inset} ${edgeY}`
   const lining = `M${armhole} ${rim}${opening}${inner}Z`
   path(lining, gradient(pit, low, 26, -8, '#ffa831ad', '#ba4004ab', '#8d2b03a6'))
@@ -208,8 +220,8 @@ function overalls(pen, pose, x, y, waist, shoulder, top, headX, headY) {
   ctx.restore()
 
   const denim = `M${x-3} ${y+4}
-    C${x+13} ${y-34} ${strap+16*lift} ${rim+32+64*lift} ${strap} ${rim}
-    L${armhole} ${rim} ${opening}
+    C${x+13*(1-raised)} ${y-34} ${seamX-7*raised} ${seamY+32-26*raised} ${seamX} ${seamY}
+    ${opening}
     L${side} ${button-9}Q${side+11} ${button+33} ${waist} ${y+54*seat}
     L${waist-50} ${y+39*seat}L${x} ${y+3}Z`
   path(denim, cloth)
@@ -239,27 +251,35 @@ function overalls(pen, pose, x, y, waist, shoulder, top, headX, headY) {
   ctx.restore()
 }
 
-export function drawRoo(pen, pose) {
-  const { seat, step, lift, lean, stretch } = pose
-  const reach = Math.sin(lift * Math.PI)
+// Solve joint positions from the two tracks alone. A reversal can start
+// on this exact drawing without carrying a second clock for the expression.
+export function bodyPose(keys) {
+  const { seat, stretch } = keys
+  const step = ease(.04, .69, stretch)
+  const lift = ease(.24, .90, stretch)
+  const lean = Math.sin(seat * Math.PI)
   const dip = Math.sin(Math.PI * ease(0, .54, stretch))
+  const shoulder = 291 - 66 * seat + 37 * step + 18 * lean
+  const top = 264 + 60 * seat - 15 * lift + 6 * lean + 14 * dip
+  const pose = { seat, stretch, step, lift, lean, dip, shoulder, top, keys }
+  return { ...pose, head: headPose(pose), arms: stretchPose(pose) }
+}
+
+export function drawRoo(pen, pose) {
+  const { seat, step, lean, dip, shoulder, top, head } = pose
   const hip = 258 - 98 * seat + 74 * step
   const waist = 364 - 83 * seat + 98 * step
   const belt = 354 + 45 * seat + 13 * step + 24 * lean + 10 * dip
-  const shoulder = 291 - 66 * seat + 37 * step + 18 * lean
-  const top = 264 + 60 * seat - 15 * lift + 6 * lean + 14 * dip
-  const headX = 343 - 41 * seat - 9 * lift + 31 * lean + 20 * dip + 12 * reach
-  const headY = 146 + 46 * seat - 21 * lift + 22 * lean + 23 * dip + 12 * reach
   tail(pen, pose, hip, belt)
   legs(pen, pose, hip, belt, waist)
   pen.ctx.save()
   if (pose.keys.scene === 'break') aroundCollar(pen.ctx, pose.keys)
-  drawArms(pen, pose, shoulder, top,
-    () => overalls(pen, pose, hip, belt, waist, shoulder, top, headX, headY),
+  drawArms(pen, pose,
+    () => overalls(pen, pose, hip, belt, waist, shoulder, top, head),
     insertBand => {
       pen.ctx.save()
       if (pose.keys.follow && pose.keys.scene !== 'break') aroundCollar(pen.ctx, pose.keys)
-      drawHead(pen, pose, headX, headY, dip, insertBand)
+      drawHead(pen, pose, insertBand)
       pen.ctx.restore()
     })
   pen.ctx.restore()

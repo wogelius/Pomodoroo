@@ -14,7 +14,7 @@ The first experiment is the **standing → break → standing** sequence. It con
 
 *Standing → break at 620 ms (left) and 621 ms (right). These baseline samples from d91c2f2 isolate the drawing change.*
 
-- **Drawing continuity.** The head pivot moves less than 0.05 pixels in the original 724-pixel drawing while [the face switches between two illustrations](../src/roo/stretch.js#L52). More frames alone would still leave that switch.
+- **Drawing continuity.** In the [original head turn](./roo-head-turn.png), the face switched between two illustrations while the head pivot moved less than 0.05 pixels in the 724-pixel drawing. Adding frames alone would have left that switch in place.
 - **Leaving a loop.** [The transition](../src/RooTransition.vue#L64) starts from a fixed pose even if Roo is halfway through a sway. A click at that moment could make his hips snap back.
 - **Playback rhythm.** The [loop generator](../scripts/animate-roo.mjs) samples every 60–65 ms. The [transitions](../src/RooTransition.vue#L75) draw on display refreshes. Compare their rhythm at app size and measure any dropped frames separately in the Mac app.
 
@@ -31,11 +31,13 @@ The first experiment is the **standing → break → standing** sequence. It con
 
 ### 2 · Prove the look with one stretch
 
-- [ ] Keep the existing 1.16 s timing. Start with a rough drawing halfway between the two expressions. Lay the three drawings over each other to check the arc of the nose, the volume of the cheek and the placement of the eye. Ink and texture the middle pose once it reads well in motion.
-- [ ] Move the printed pieces around their joints. Keep the grain attached to each piece and the paper still. Draw a new shape where the silhouette turns or a paw closes. Keep a single crisp edge through the change.
-- [ ] Stage the action in order. Paws leave the keys, close on the slack band, then lift. The eyes close into the effort. The feet take the weight before the ears and band settle. On return, let the band relax before the paws find the keys.
+[Watch the four-second comparison](./roo-reference/standing-stretch.mp4) or [play it at app size](./roo-reference/index.html#stretch). The left side shows `af4948d` and the right shows Milestone 2. Both use the same smooth neck drawing.
 
-**Done when** the revised clip reads as one expression changing in both directions at app size, with no doubled contours or detached grips. Compare it with the original. If the change still jumps, try a second intermediate drawing or shorten the turn and let the shoulders carry more of the stretch. Choose the simplest version that passes before making more art.
+- [x] Keep both directions at 1.16 s. Overlaying the rough midpoint on the two prints showed where to lift the brow and round the cheek into the neck. One [intermediate expression](../src/roo/head.js) carries the nose along its arc as the lid covers the pupil.
+- [x] Pivot the ears, shoulders and forearms with their grain. The paper stays still. Each [paw](../src/roo/stretch.js) curls along one outline. The same two points anchor the elastic and the folded tips from pickup to full reach.
+- [x] Lift the paws off the keys before they close around the slack band. The eyes close as the arms rise. The foot lands before the ears and band settle. On the way down, the band relaxes before the fingers reach the keyboard.
+
+At app size, the head turns through 620–621 ms without a visible jump. The open paw and fist no longer overlap, and both grips hold as the elastic passes behind the muzzle. The [motion tests](../tests/roo-motion.test.js) check the order of contact, the moving landmarks and mid-action reversals. The comparison uses matched WebKit renders from fixed poses. Matching a running sway and measuring frame timing in the Mac app remain in milestones 3 and 5.
 
 ### 3 · Join the three loops to the transitions
 

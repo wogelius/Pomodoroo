@@ -1,6 +1,6 @@
 import { closingKeys, ease } from './motion.js'
 import { drawBackdrop, drawFurniture, light } from './room.js'
-import { drawRoo } from './roo.js'
+import { bodyPose, drawRoo } from './roo.js'
 import { settle } from './settle.js'
 
 // Art direction and pivot points are in the original prints' 724px coordinates.
@@ -37,6 +37,9 @@ function ink(ctx, work, band) {
   }
 
   function path(d, fill, stroke, width = 2) {
+    // At vanishing opacity WebKit can paint a clipped gradient solid white.
+    // Skip layers that would round to zero in the 8-bit output anyway.
+    if (ctx.globalAlpha < .5 / 255) return
     const shape = new Path2D(d)
     if (fill) {
       ctx.fillStyle = fill
@@ -96,10 +99,7 @@ export function createPainter(canvas, work, band) {
     const { seat, stretch } = keys
     const first = firstFrames?.get(keys.scene)
     if (keys.chest === 1) return settle(pen, keys, first)
-    const step = ease(.04, .69, stretch)
-    const lift = ease(.24, .90, stretch)
-    const lean = Math.sin(seat * Math.PI)
-    const pose = { seat, stretch, step, lift, lean, keys }
+    const pose = bodyPose(keys)
     background('standing', 1)
     background('sitting', seat)
     background('break', ease(.04, .85, stretch))
