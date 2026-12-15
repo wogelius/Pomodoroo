@@ -45,6 +45,24 @@ test('The band holds through each repeat and at the top without redundant redraw
   }
 })
 
+test('Leaving the relaxed stretch carries both grips back along the shoulder arcs', () => {
+  const move = transition(loopAt('break', 2160).pose, 'standing')
+  // Follow each fist back to its printed grip through the 200 ms handoff.
+  for (const [ms, near, far] of [
+    [0, [136, 92], [448, 50]],
+    [100, [127, 106], [461, 53]],
+    [200, [118, 121], [473, 57]],
+  ]) {
+    const field = loopField('break', move.at(ms).loop)
+    for (const [[x, y], gripX, gripY] of [[near, 118, 121], [far, 473, 57]]) {
+      const [dx, dy] = offset(field, x, y)
+      const distance = Math.hypot((x - gripX) * loopSize / 724 + dx, (y - gripY) * loopSize / 724 + dy)
+      assert.ok(distance < 1.5, `loose grip at ${ms} ms`)
+    }
+    assert.deepEqual(offset(field, 437, 305), [0, 0])
+  }
+})
+
 test('The widest sway moves the hip over twenty canvas pixels and keeps the soles and laptop planted', () => {
   const pixels = new Uint8ClampedArray(loopSize * loopSize * 4)
   // Encode horizontal position in red to measure the actual resampling.

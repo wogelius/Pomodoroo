@@ -76,13 +76,27 @@ The [motion tests](../tests/roo-motion.test.js) check foot and keyboard contact,
 
 ### 5 · Check the complete app
 
-- [ ] Note the direction and timestamp of any further changes in color or proportion. Fix anything that breaks the movement, such as a sliding foot or a paw losing its grip. Save the rest for the [artwork pass](#artwork-pass-after-milestone-5).
-- [ ] Review at the default 620 × 462 window and the minimum 375 × 430. Compare normal speed first, then quarter speed for diagnosis. Check frame timing in the Mac webview during the first and subsequent plays. Investigate repeated missed frames separately from drawing changes.
-- [ ] Reverse and redirect each transition early, midway and late. Try hiding and reopening the app, opening settings, ending a break early, letting it expire and changing posture during a break. Roo should return to the selected posture.
-- [ ] Check that the tomato ring stays on the patch, the clock and reminder bars follow the timer, and buttons stay responsive. With Reduce Motion on, show the matching still immediately and keep the countdown running.
-- [ ] Keep the [motion tests](../tests/roo-motion.test.js), add checks around drawing changes and interrupted landings, run `npm test` and save the approved clips for future comparisons.
+[Watch both Mac windows](./roo-reference/mac-windows.mp4) or [choose a movement and speed](./roo-reference/index.html#mac). All nine movements passed the playback review. The two recordings follow the original 27.1 s sequence with separate workday clocks. Their countdowns can tick a fraction of a second apart.
 
-**Done when** all nine rows pass in the app, the timer stays independent of playback and no action waits for a movement to finish.
+- [x] Review all three loops and six transitions at 620 × 462 and 375 × 430, first at 1× and then at ¼×. The feet, stool and grips kept their contacts. The remaining color and silhouette changes are marked for the [artwork pass](#artwork-pass-after-milestone-5).
+- [x] Reverse each direction and redirect it to the third pose at 81 ms, halfway through, halfway through the chest blend and 51 ms before landing. In all 96 WebKit cases, the first frame kept the previous pixels and the landing matched the destination loop.
+- [x] Hide and reopen the window, visit settings, end a break early and let one expire. In a separate Mac run with ten seconds left on the break, selecting standing kept Roo stretching until the deadline. The clock caught up on reopening and Roo returned to standing. Both reminder bars followed their timers and the ring stayed on the tomato. A simulated Reduce Motion change in WebKit switched to the matching still while the countdown continued.
+- [x] Add [checks for drawing changes and interrupted landings](../tests/roo-motion.test.js) and [both grips during release](../tests/roo-loop.test.js). All 26 JavaScript and 9 Rust tests passed. The production frontend and Mac release both built successfully.
+
+**Minimum window.** When a reminder became due, the snooze action shrank Roo from 236 to 200 pixels. During a break the extra posture button pushed both reminder bars past the bottom of the window. Compare the [old layout](./roo-reference/reminder-before.png) with the [revised layout](./roo-reference/reminder-after.png). The controls now make room by tightening their spacing and hiding the button icons when both actions share the countdown row. Roo stays 236 pixels wide.
+
+**Elastic release.** Leaving a partially relaxed stretch exposed a slow calculation in the first 200 ms. We could reproduce it with canvas painting disabled. Moving the calculation for each grid point into [its own function](../src/roo/loop.js) kept all 377 sampled images pixel-identical to `e0fa989`. Across 15 early exits with 282 samples per version, the slowest grid calculation fell from 60 ms to 10 ms. The median stayed at 2 ms. The combined grid and resampling time exceeded 15 ms four times before the change and zero times after.
+
+**Frame timing.** We ran the production frontend in a visible Mac WKWebView with an in-memory workday on a 60 Hz display, with recording off. Each fresh window ran the six directions twice. We measured the time between animation callbacks within each move. The first callback arrived 3–16 ms after the action. The median and 95th percentile were both 17 ms in all four runs.
+
+| Window | Pass | Intervals | Longest | Over 25 ms |
+| --- | --- | ---: | ---: | ---: |
+| 620 × 462 | First | 424 | 19 ms | 0 |
+| 620 × 462 | Repeat | 426 | 20 ms | 0 |
+| 375 × 430 | First | 425 | 19 ms | 0 |
+| 375 × 430 | Repeat | 425 | 18 ms | 0 |
+
+These intervals describe WebKit scheduling. They cannot establish which frames reached the display. An earlier run included a 143 ms gap between two callbacks that each took less than 1 ms. We could not attribute that gap to the drawing code. The idle loops use separate timers. Outside the deliberate holds, their median callback intervals were 60 ms seated, 64 ms standing and 60 ms stretching.
 
 ## Artwork pass after Milestone 5
 
@@ -96,6 +110,15 @@ On the right of the [Milestone 4 comparison](./roo-reference/all-directions.mp4)
 | Break → sitting | 6.09 and 6.32 s | Seated cheek, denim grain and pocket highlights |
 | Sitting → break | 8.57 and 8.82 s | Cheek and ears at full reach, shadows on the bib |
 | Standing → sitting | 12.16 and 12.36 s | Width of the bib and cuffs, fullness of the tail and shade of the denim |
+
+For closer inspection in the [Mac film](./roo-reference/mac-windows.mp4), look at the cheek and ear as the band reaches full extension around 12.72–12.96 s and the pocket as Roo sits around 26.19–26.30 s. The table gives the blend intervals **in milliseconds from the start of each move**, measured from the first visible layer change to the last.
+
+| Direction | Leaving the print | Returning to a print |
+| --- | ---: | ---: |
+| Sitting ↔ standing | 108–202 | 759–853 |
+| Standing ↔ break | 131–244 | 917–1030 |
+| Sitting → break | 112–209 | 1176–1290 |
+| Break → sitting | 132–247 | 1189–1297 |
 
 - [ ] Compare the closest transition and idle poses side by side at the same scale for all six directions. Use each scene’s own print to preserve its lighting.
 - [ ] Match the fur, muzzle, denim, shadows and grain. Overlay the silhouettes to check head size, ear length, shoulder width, limbs and tail.

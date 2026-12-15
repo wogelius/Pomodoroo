@@ -36,6 +36,11 @@
   details { margin-top: 20px; border-top: 1px solid #d5cfbe; padding-top: 12px }
   summary { cursor: pointer; font-size: 16px; font-weight: 600; color: #233b31 }
   details p { margin: 8px 0 }
+  #mac video { max-width: 100% }
+  #mac .row { justify-content: flex-start; margin: 10px 0 }
+  #windows { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px }
+  #windows figure { width: min(100%, 375px) }
+  #windows img { border-radius: 12px }
   #tour .row { max-width: 653px; justify-content: flex-start; gap: 7px; margin: 10px 0 }
   #turn, #contour { max-width: 536px; margin-top: 10px }
   @media (max-width: 780px) {
@@ -49,7 +54,7 @@
 
 <header>
   <h1>Roo in motion</h1>
-  <small><a href="#tour">All six directions</a> · <a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording · 27.1 s</a></small>
+  <small><a href="#mac">Both window sizes</a> · <a href="#tour">All six directions</a> · <a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording</a></small>
 </header>
 <nav aria-label="Playback">
   <div class="row">
@@ -94,6 +99,38 @@
   </div>
   <p class="hint">Read each row from left to right. The three numbers are seconds in the full film. Each crop stays fixed across its row.</p>
   <img id="strip" alt="">
+  <details id="mac" open>
+    <summary>Milestone 5 · All nine movements in the Mac app</summary>
+    <p>Compare the default and minimum windows at normal speed. Choose a movement to jump to it, then slow the film down to check the contacts.</p>
+    <video id="capture" controls muted playsinline preload="auto" src="mac-windows.mp4" aria-label="The same sequence in a 620 by 462 window on the left and a 375 by 430 window on the right"></video>
+    <div class="row" role="group" aria-label="Mac playback controls">
+      <select id="jump" aria-label="Jump to a movement">
+        <option value="0">All nine from the start</option>
+      </select>
+      <select id="speed" aria-label="Mac playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option>
+      </select>
+      <button id="again">Replay from here</button>
+      <a href="mac-windows.mp4">Open the 27.1 s film</a>
+    </div>
+    <p>Two separate recordings use the same buttons and timing as the original Mac recording. Each window runs its own timer. We measured frame timing separately with recording off.</p>
+    <details>
+      <summary>When a posture reminder arrives during a break</summary>
+      <p>At 375 × 430, the second button used to push both reminder bars out of view. The countdown and both actions now fit on one line. Roo stays 236 pixels wide.</p>
+      <div id="windows">
+        <figure>
+          <img loading="lazy" src="reminder-before.png" alt="The stand button wraps to a second row and both reminder bars are clipped." width="750" height="860">
+          <figcaption>Milestone 4 · Before</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="reminder-after.png" alt="The countdown, end break and stand buttons share one row above both reminder bars." width="750" height="860">
+          <figcaption>Milestone 5 · After</figcaption>
+        </figure>
+      </div>
+    </details>
+  </details>
   <details id="tour" open>
     <summary>Milestone 4 · All six directions</summary>
     <p>Watch the feet as Roo stands, then the cushion as he sits. The second half takes the same route in reverse.</p>
@@ -189,6 +226,18 @@
       'Keep the descending band clear of the nose and the warm seated silhouette at the end.',
       'The fingers double near 25.739 s. The knees bend well before the stool arrives and the tail crosses the wheel.'],
   ]
+  const capture = byId('capture'), jump = byId('jump')
+  for (const [id, title, start] of moves) {
+    jump.add(new Option(title, Math.max(0, start - (id.includes('-') ? .15 : 0))))
+  }
+  function replay() {
+    capture.currentTime = Number(jump.value)
+    capture.play()
+  }
+  jump.onchange = replay
+  byId('again').onclick = replay
+  byId('speed').onchange = e => { capture.playbackRate = Number(e.target.value) }
+
   // Leader labels and the points they identify, in the coordinates of each print.
   const landmarks = {
     sitting: [

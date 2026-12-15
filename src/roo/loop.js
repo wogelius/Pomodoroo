@@ -124,8 +124,6 @@ function stretchField(relax) {
       }
     }
   }
-  // Moving least squares fits a local similarity transform from the posed
-  // landmarks back to the print. This keeps the face and the fists in proportion.
   const coords = Float64Array.from(points.flat())
   for (let row = 0; row <= cells; row++) {
     for (let col = 0; col <= cells; col++) {
@@ -133,30 +131,37 @@ function stretchField(relax) {
       // Pin the nose and the tomato patch beneath the independent timer.
       const move = 1 - ease(315, 380, x) * ease(215, 255, y)
       if (!move || x > 580 || y > 350 || (x >= 390 && x <= 430 && y >= 76 && y <= 120)) continue
-      let sum = 0, destX = 0, destY = 0, srcX = 0, srcY = 0
-      let norm = 0, dot = 0, cross = 0
-      for (let i = 0; i < coords.length; i += 4) {
-        const sx = coords[i], sy = coords[i+1], dx = coords[i+2], dy = coords[i+3]
-        const distance = (x - dx) ** 2 + (y - dy) ** 2
-        const w = 1 / Math.max(.001, distance * distance)
-        sum += w
-        destX += w * dx; destY += w * dy
-        srcX += w * sx; srcY += w * sy
-        norm += w * (dx * dx + dy * dy)
-        dot += w * (dx * sx + dy * sy)
-        cross += w * (dx * sy - dy * sx)
-      }
-      destX /= sum; destY /= sum; srcX /= sum; srcY /= sum
-      norm -= sum * (destX * destX + destY * destY)
-      dot -= sum * (destX * srcX + destY * srcY)
-      cross -= sum * (destX * srcY - destY * srcX)
-      const u = x - destX, v = y - destY
       const offset = (row * (cells + 1) + col) * 2
-      field[offset] = (srcX + (dot * u - cross * v) / norm - x) * size / 724 * move
-      field[offset + 1] = (srcY + (cross * u + dot * v) / norm - y) * size / 724 * move
+      stretchOffset(coords, x, y, move, field, offset)
     }
   }
   return field
+}
+
+// Keep this inner loop separate so WebKit can optimize it on the first pull.
+// Moving least squares fits each grid point back to the printed landmarks
+// while keeping the face and the fists in proportion.
+function stretchOffset(coords, x, y, move, field, offset) {
+  let sum = 0, destX = 0, destY = 0, srcX = 0, srcY = 0
+  let norm = 0, dot = 0, cross = 0
+  for (let i = 0; i < coords.length; i += 4) {
+    const sx = coords[i], sy = coords[i+1], dx = coords[i+2], dy = coords[i+3]
+    const distance = (x - dx) * (x - dx) + (y - dy) * (y - dy)
+    const w = 1 / Math.max(.001, distance * distance)
+    sum += w
+    destX += w * dx; destY += w * dy
+    srcX += w * sx; srcY += w * sy
+    norm += w * (dx * dx + dy * dy)
+    dot += w * (dx * sx + dy * sy)
+    cross += w * (dx * sy - dy * sx)
+  }
+  destX /= sum; destY /= sum; srcX /= sum; srcY /= sum
+  norm -= sum * (destX * destX + destY * destY)
+  dot -= sum * (destX * srcX + destY * srcY)
+  cross -= sum * (destX * srcY - destY * srcX)
+  const u = x - destX, v = y - destY
+  field[offset] = (srcX + (dot * u - cross * v) / norm - x) * size / 724 * move
+  field[offset + 1] = (srcY + (cross * u + dot * v) / norm - y) * size / 724 * move
 }
 
 export function renderFrame(pixels, field, output) {

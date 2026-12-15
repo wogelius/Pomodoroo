@@ -113,13 +113,16 @@ form .primary { margin-top: 16px; }
   .workday { padding: 12px 16px; }
   .hero { gap: 12px; grid-template-columns: 1fr; }
   .hero figure { width: min(100%, clamp(170px, calc(100dvh - 194px), 310px)); }
-  .hero:has(.actions .text-action) figure { width: min(100%, clamp(155px, calc(100dvh - 230px), 310px)); }
+  /* Make room for a due reminder without resizing Roo mid-movement. */
+  .hero:has(.actions .text-action) { gap: 6px; }
+  .hero:has(.actions .text-action) + .schedule { margin-top: 4px; }
   .controls, .actions { flex-direction: row; align-items: center; justify-content: center; gap: 7px; }
   .controls, .actions { flex-wrap: wrap; }
   .action { min-height: 40px; padding: 8px 11px; gap: 5px; }
   .action-glyph { width: 20px; font-size: 20px; }
-  .actions .text-action { flex-basis: 100%; }
-  .countdown { margin-right: 8px; }
+  .actions { row-gap: 0; }
+  .actions .text-action { flex-basis: 100%; padding-block: 4px; }
+  .controls:has(.countdown ~ .secondary) .action-glyph { display: none; }
   .schedule { gap: 15px; }
   .reminder-label, .reminder-label strong { font-size: 12px; }
 }

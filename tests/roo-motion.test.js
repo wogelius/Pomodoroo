@@ -42,6 +42,62 @@ test('All six landings hold the final pose while the last nod or stretch settles
   }
 })
 
+test('A change of print stays invisible until the new drawing is ready to blend in', () => {
+  const layers = ['legs', 'chest', 'head', 'follow']
+  for (const [source, from] of Object.entries(poses)) {
+    for (const target of Object.keys(poses)) {
+      if (target === source) continue
+      const move = transition(from, target)
+      let previous = closingKeys(from)
+      for (let ms = 1; ms <= move.duration; ms++) {
+        const keys = closingKeys(move.at(ms))
+        const frame = `${source} → ${target} at ${ms} ms`
+        for (const layer of layers) {
+          if (keys.scene !== previous.scene) {
+            assert.equal(previous[layer], 0, frame)
+            assert.equal(keys[layer], 0, frame)
+          }
+          assert.ok(Math.abs(keys[layer] - previous[layer]) < .03, frame)
+        }
+        // The painter can skip the moving drawing once the whole print covers it.
+        if (keys.chest === 1) {
+          assert.equal(keys.legs, 1, frame)
+          assert.equal(keys.head, 1, frame)
+          assert.deepEqual({ seat: keys.seat, stretch: keys.stretch }, poses[keys.scene], frame)
+        }
+        previous = keys
+      }
+    }
+  }
+})
+
+test('Reversals and redirects inherit a partially landed drawing through the first refresh', () => {
+  for (const [source, from] of Object.entries(poses)) {
+    for (const target of Object.keys(poses)) {
+      if (target === source) continue
+      const move = transition(from, target)
+      let ms = move.duration / 2
+      for (const part of ['legs', 'chest']) {
+        while (ms < move.duration && closingKeys(move.at(ms))[part] < .5) ms++
+        const position = move.at(ms)
+        const landing = closingKeys(position)
+        assert.equal(landing.scene, target)
+        assert.ok(landing[part] < .55)
+        for (const next of Object.keys(poses).filter(scene => scene !== target)) {
+          const turn = transition(position, next)
+          assert.deepEqual(closingKeys(turn.at(0)), landing)
+          const frame = closingKeys(turn.at(17))
+          assert.equal(frame.scene, target)
+          for (const layer of ['legs', 'chest', 'head', 'follow']) {
+            assert.ok(Math.abs(frame[layer] - landing[layer]) < .04, `${source} → ${target} → ${next}, ${layer}`)
+          }
+          assert.deepEqual(closingKeys(turn.at(turn.duration)), closingKeys(poses[next]))
+        }
+      }
+    }
+  }
+})
+
 test('Roo can reach for the band while leaving the stool', () => {
   const motion = transition(poses.sitting, 'break')
   const mid = motion.at(motion.duration / 2)
