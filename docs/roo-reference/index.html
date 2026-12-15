@@ -36,6 +36,7 @@
   details { margin-top: 20px; border-top: 1px solid #d5cfbe; padding-top: 12px }
   summary { cursor: pointer; font-size: 16px; font-weight: 600; color: #233b31 }
   details p { margin: 8px 0 }
+  #tour .row { max-width: 653px; justify-content: flex-start; gap: 7px; margin: 10px 0 }
   #turn, #contour { max-width: 536px; margin-top: 10px }
   @media (max-width: 780px) {
     .stage, .notes { grid-template-columns: 1fr }
@@ -48,7 +49,7 @@
 
 <header>
   <h1>Roo in motion</h1>
-  <small><a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording · 27.1 s</a></small>
+  <small><a href="#tour">All six directions</a> · <a href="#loops">Leaving a loop</a> · <a href="#stretch">The stretch</a> · <a href="mac-playback.mp4">Original Mac recording · 27.1 s</a></small>
 </header>
 <nav aria-label="Playback">
   <div class="row">
@@ -93,6 +94,23 @@
   </div>
   <p class="hint">Read each row from left to right. The three numbers are seconds in the full film. Each crop stays fixed across its row.</p>
   <img id="strip" alt="">
+  <details id="tour" open>
+    <summary>Milestone 4 · All six directions</summary>
+    <p>Watch the feet as Roo stands, then the cushion as he sits. The second half takes the same route in reverse.</p>
+    <video id="trip" controls loop muted playsinline preload="auto" src="all-directions.mp4" aria-label="All six transitions, with Milestone 3 on the left and Milestone 4 on the right"></video>
+    <div class="row" role="group" aria-label="Jump to a revised movement">
+      <button data-start="0.60">Sitting → standing</button>
+      <button data-start="4.90">Break → sitting</button>
+      <button data-start="7.40">Sitting → break</button>
+      <button data-start="12.16">Standing → sitting</button>
+      <select aria-label="Playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option>
+      </select>
+    </div>
+    <p><a href="all-directions.mp4">Open the 13.72 s comparison</a> · Both versions run in WebKit on the same timeline. The red label marks each move.</p>
+  </details>
   <details id="loops" open>
     <summary>Milestone 3 · Leaving a loop</summary>
     <p>Each action starts halfway through a loop. When the label turns red, watch the hip at 2.60 s, the elastic at 5.92 s and the nose at 9.14 s.</p>
@@ -123,6 +141,14 @@
 </main>
 <script>
   const byId = id => document.getElementById(id)
+  const trip = byId('trip')
+  for (const button of byId('tour').querySelectorAll('[data-start]')) {
+    button.onclick = () => {
+      trip.currentTime = Number(button.dataset.start) - .2
+      trip.play()
+    }
+  }
+  byId('tour').querySelector('select').onchange = e => { trip.playbackRate = Number(e.target.value) }
   const film = byId('film'), menu = byId('route'), original = byId('original')
   // Movie seconds and nominal durations. Use short handles to show both contacts.
   const moves = [

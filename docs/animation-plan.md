@@ -65,15 +65,18 @@ The WebP trial used the generator from `511439c` with only the sample count and 
 
 ### 4 · Finish the remaining four directions
 
-During milestones 4 and 5, note the direction and timestamp whenever Roo’s colors or proportions change between a transition and an idle pose. Fix changes that break the movement, such as a sliding foot or a paw losing its grip. Save the rest for the [artwork pass](#artwork-pass-after-milestone-5).
+[Watch the round trip](./roo-reference/all-directions.mp4) or [jump to any revised move at app size](./roo-reference/index.html#tour). Milestone 3 (`b243df3`) is on the left. Milestone 4 is on the right. Roo goes from sitting to standing to a stretch and back to the stool, then takes the route in reverse.
 
-- [ ] First do sitting ↔ standing. Establish the weight transfer, foot contact and stool clearance before polishing the head, clothing and tail.
-- [ ] Then combine that movement with the approved stretch for sitting ↔ break. Overlap the reach with the rise. Give the return its own timing so the stool arrives before Roo sits. Keep both paths direct.
+- [x] **Sitting ↔ standing, 0.96 s.** Roo leans forward and tucks one foot at a time under his knees. Both feet are planted by 349 ms. The thigh lifts before the stool rolls at 426 ms. The tail rises clear of the wheels and the fingertips follow the keyboard. On the way down, the cushion is under Roo by 535 ms, before he puts his weight on it.
+- [x] **Sitting ↔ break, 1.42 s.** Roo closes his paws around the elastic as he rises. He steps out and lifts the band without pausing at the standing desk. The return has its own timing. The rear foot lands by 855 ms and the stool arrives by 933 ms. The keyboard meets the fingertips after Roo sits.
 
-**Done when** a continuous trip through all three scenes, then back in reverse order, keeps Roo's proportions, contact points and room perspective consistent. No pause at an unintended intermediate pose.
+The [motion tests](../tests/roo-motion.test.js) check foot and keyboard contact, tail clearance, the order of the return and changes of direction. Both standing stretches keep the Milestone 2 timing and shoulder movement.
+
+**Playback checks.** The comparison runs both Vue players in WebKit with a shared clock. In a separate WebKit check, all 24 starts matched the previous frame and all 72 landings matched the first frame of the destination loop. Across 120 interruptions, the player kept the last frame on screen and reached the requested loop. Live Mac playback timing remains for Milestone 5.
 
 ### 5 · Check the complete app
 
+- [ ] Note the direction and timestamp of any further changes in color or proportion. Fix anything that breaks the movement, such as a sliding foot or a paw losing its grip. Save the rest for the [artwork pass](#artwork-pass-after-milestone-5).
 - [ ] Review at the default 620 × 462 window and the minimum 375 × 430. Compare normal speed first, then quarter speed for diagnosis. Check frame timing in the Mac webview during the first and subsequent plays. Investigate repeated missed frames separately from drawing changes.
 - [ ] Reverse and redirect each transition early, midway and late. Try hiding and reopening the app, opening settings, ending a break early, letting it expire and changing posture during a break. Roo should return to the selected posture.
 - [ ] Check that the tomato ring stays on the patch, the clock and reminder bars follow the timer, and buttons stay responsive. With Reduce Motion on, show the matching still immediately and keep the countdown running.
@@ -84,6 +87,15 @@ During milestones 4 and 5, note the direction and timestamp whenever Roo’s col
 ## Artwork pass after Milestone 5
 
 **Match moving Roo to the three original prints.** The idle loops use the full illustrations. The transitions redraw parts of Roo, so the pose can move smoothly while the palette or silhouette changes. On the right of the [Milestone 3 comparison](./roo-reference/loop-handoffs.mp4), compare Roo at 3.48 s and 3.76 s. His arms are overhead in both frames. Look at the denim shade and the shape of the cheek and ears.
+
+On the right of the [Milestone 4 comparison](./roo-reference/all-directions.mp4), use these times in the full video. Each pair brackets the change between the moving drawing and the print.
+
+| Direction | Compare | What to check |
+| --- | --- | --- |
+| Sitting → standing | 0.60 and 0.80 s | Warmth of the fur, folds above the knee and height of the far ear |
+| Break → sitting | 6.09 and 6.32 s | Seated cheek, denim grain and pocket highlights |
+| Sitting → break | 8.57 and 8.82 s | Cheek and ears at full reach, shadows on the bib |
+| Standing → sitting | 12.16 and 12.36 s | Width of the bib and cuffs, fullness of the tail and shade of the denim |
 
 - [ ] Compare the closest transition and idle poses side by side at the same scale for all six directions. Use each scene’s own print to preserve its lighting.
 - [ ] Match the fur, muzzle, denim, shadows and grain. Overlay the silhouettes to check head size, ear length, shoulder width, limbs and tail.

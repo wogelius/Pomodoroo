@@ -6,10 +6,13 @@ function turn(t) {
   return (a, mid, b) => lerp(a, b, t) + 4*t*(1-t)*(mid - (a+b)/2)
 }
 
-export function headPose({ seat, lift, lean, dip }) {
+export function headPose({ rise, seat, lift, dip }) {
+  // The head follows the weight shift. The ear tips catch up last.
+  const lean = ease(.035, .405, rise) * (1 - ease(.405, .945, rise))
+  const ears = ease(.1, .49, rise) * (1 - ease(.49, .99, rise))
   const reach = Math.sin(lift * Math.PI)
   const x = 343 - 41 * seat - 9 * lift + 31 * lean + 20 * dip + 12 * reach
-  const y = 146 + 46 * seat - 21 * lift + 22 * lean + 23 * dip + 12 * reach
+  const y = 146 + 46 * seat - 21 * lift + 11 * lean + 23 * dip + 12 * reach
   const arc = turn(lift)
   const angle = lean*.085 + dip*.14 + seat*.087
   const scale = 1+.08*seat
@@ -17,7 +20,7 @@ export function headPose({ seat, lift, lean, dip }) {
   const cheekY = arc(19, 34, 57)
   // Register the end of the cheek on the moving neck, even during the nod.
   return {
-    x, y, angle, scale, cheekX, cheekY,
+    x, y, angle, scale, cheekX, cheekY, ears,
     noseX: arc(82, 86, 80), noseY: arc(15, -11, -36),
     eyeX: arc(25, 16, 6), eyeY: arc(-3, -8, -10)-4*seat,
     close: ease(.15, .55, lift),
@@ -93,11 +96,11 @@ function face(pen, head, lift, arc) {
   ctx.restore()
 }
 
-export function drawHead(pen, { seat, lean, lift, head }, insertBand) {
+export function drawHead(pen, { seat, lift, head }, insertBand) {
   const { ctx, print } = pen
   const { x, y, angle } = head
   const arc = turn(lift)
-  const flick = Math.sin(lift*Math.PI)*.085 - lean*.07
+  const flick = Math.sin(lift*Math.PI)*.085 - head.ears*.10
   function pivot() {
     ctx.save()
     ctx.translate(x, y)

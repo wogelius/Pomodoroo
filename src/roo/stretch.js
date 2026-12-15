@@ -2,23 +2,24 @@ import { ease, lerp } from './motion.js'
 
 // Both directions run through the same contact poses. Let the fingers clear
 // the keys before curling them around the folded elastic at the bib.
-export function stretchPose({ seat, stretch, lean, lift, shoulder, top }) {
+export function stretchPose({ seat, stretch, lean, lift, shoulder, top, desk }) {
   const fetch = ease(0, .26, stretch)
   const curl = ease(.075, .24, stretch)
   const unfold = ease(.09, .205, stretch)
   const sweep = Math.sin(lift * Math.PI)
-  const reach = 41 * Math.sin(Math.PI * fetch) + 22 * lean
+  const reach = 41 * Math.sin(Math.PI * fetch)
   const joint = (x, y, grabX, grabY, endX, endY, arcX, arcY) => [
     lerp(lerp(x, grabX, fetch), endX, lift) + sweep * arcX,
     lerp(lerp(y, grabY, fetch), endY, lift) + sweep * arcY,
   ]
-  const keys = 302 + 97 * ease(.02, .98, seat) - reach
+  // Both fingertips stay on the travelling keyboard until pickup.
+  const keys = desk.y - 19 - 2*desk.low - reach
   return {
     curl, unfold,
-    left: joint(436-54*seat, keys, shoulder+43, top+51, 118,121, -35,-12),
-    right: joint(451-41*seat, keys, shoulder+107,top+45, 473,57, 57,-17),
-    elbow: joint(315-67*seat+12*lean, 334+84*seat+3*lean, shoulder-25,top+88, 220,179, -49,26),
-    farElbow: joint(373-65*seat, 320+79*seat-reach*.7, shoulder+80,top+96, 443,148, 57,6),
+    left: joint(436-54*desk.low, keys, shoulder+43, top+51, 118,121, -35,-12),
+    right: joint(451-41*desk.low, keys, shoulder+107,top+45, 473,57, 57,-17),
+    elbow: joint(315-67*seat+16*lean, 334+84*desk.low+3*lean, shoulder-25,top+88, 220,179, -49,26),
+    farElbow: joint(373-65*seat+18*lean, 320+79*desk.low-reach*.7, shoulder+80,top+96, 443,148, 57,6),
     near: [shoulder+2*seat, top+(5*fetch-3)*(1-lift)],
     far: [shoulder+53+32*lift, top+20-44*lift],
   }

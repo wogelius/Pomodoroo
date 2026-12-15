@@ -42,25 +42,39 @@ export function light({ ctx, path, swatch }, seat, stretch) {
   ctx.restore()
 }
 
-function stool({ ctx, path, oval, print, swatch }, seat) {
-  const roll = ease(.05, .86, seat)
-  if (roll === 0) return
+// The cushion takes the weight until both feet have found the floor.
+// On the way down this same clearance brings it back under the thigh.
+export function furniturePose(rise, stretch) {
+  const low = 1 - ease(.22, .84, rise)
+  // Clear the folded band while the desk is still at sitting height.
+  const leave = ease(0, .27, 1-rise) * ease(.025, .16, stretch)
+  const slide = ease(.09, .61, stretch)
+  return {
+    stoolX: -326 * ease(.415, .89, rise),
+    desk: { low, y: 321 + 99*low + 22*leave*(1-low), slide: slide + .10*leave*(1-slide) },
+  }
+}
+
+function stool({ ctx, path, oval, print, swatch, gradient }, offset, pressure) {
+  if (offset <= -326) return
   ctx.save()
-  ctx.translate(-326 * (1 - roll), 0)
+  ctx.translate(offset, 0)
   path('M110 662L206 634H220L306 661V671L216 651L115 671Z', '#302722')
   for (const [x, y] of [[115,674], [213,681], [306,674]]) oval(x, y, 11, 10, '#241e1b')
   print('sitting', 'M145 554H280Q280 568 261 566H225L223 575L221 576V602H224V634L268 649L265 662L220 652L218 678L209 678V653L148 666L128 660L204 632V603H207V579L181 591L154 605Q145 601 155 594L179 584L205 573H198V566H157Q145 566 145 554')
   path('M128 519H282Q302 519 302 537Q302 556 282 556H128Q108 556 108 537Q108 519 128 519', swatch('sitting', 183, 534, 77, 19))
   print('sitting', 'M112 531L137 522L154 529L289 532V555H129Q110 554 112 531')
+  ctx.globalAlpha = pressure
+  path('M122 522Q153 516 276 520L296 527Q243 545 122 531Z',
+    gradient(0, 523, 0, 13, '#371911bd', '#55251600'))
   ctx.restore()
 }
 
-export function drawFurniture(pen, { seat, stretch }) {
-  stool(pen, seat)
-  const slide = ease(.09, .61, stretch)
+export function drawFurniture(pen, { stoolX, pressure, desk }) {
+  stool(pen, stoolX, pressure)
+  const { low: seat, y, slide } = desk
   if (slide >= 1) return
   const { ctx, path, print, swatch } = pen
-  const y = 321 + ease(.02, .98, seat) * 99
   ctx.save()
   ctx.translate(534 - 28*seat + 398*slide, 0)
   // Keep the wheels on the floor while the inner column travels with the desk.

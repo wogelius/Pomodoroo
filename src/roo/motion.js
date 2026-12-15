@@ -61,19 +61,22 @@ export function transition(from, scene) {
   const reach = Math.abs(to.stretch - from.stretch)
   const overlap = Math.min(rise, reach)
   const duration = Math.max(250, 960 * rise + 1160 * reach - 700 * overlap)
-  const delay = .27 * overlap
-  const goingOnBreak = scene === 'break'
+  // Reach as the hips start up. On return let the band lead, bring in
+  // the stool under the descending hips, then open the paws over the keys.
+  const sitDown = scene === 'sitting'
+  const seatStart = sitDown ? .225 * overlap : 0
+  const seatEnd = scene === 'break' ? 1 - .30 * overlap : 1
+  const reachStart = scene === 'break' ? .18 * overlap : 0
+  const reachEnd = sitDown ? 1 - .175 * overlap : 1
   return {
     duration,
     at(ms) {
       if (ms <= 0) return from
       if (ms >= duration) return to
       const t = ms / duration
-      const early = ease(0, 1 - delay, t)
-      const late = ease(delay, 1, t)
       const position = {
-        seat: lerp(from.seat, to.seat, goingOnBreak ? early : late),
-        stretch: lerp(from.stretch, to.stretch, goingOnBreak ? late : early),
+        seat: lerp(from.seat, to.seat, ease(seatStart, seatEnd, t)),
+        stretch: lerp(from.stretch, to.stretch, ease(reachStart, reachEnd, t)),
       }
       // Move the offsets of the last displayed print back to their first
       // frame during the weight shift. A second click inherits what's left.

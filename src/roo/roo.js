@@ -2,31 +2,37 @@ import { ease, lerp } from './motion.js'
 import { aroundCollar } from './settle.js'
 import { drawHead, headPose } from './head.js'
 import { drawArms, stretchPose } from './stretch.js'
+import { furniturePose } from './room.js'
 
-function tail({ ctx, path, gradient, swatch }, { seat, step, lean }, x, y) {
-  // Land both edges of the tail on the printed silhouette. The tip follows
-  // a different arc from the hips as it curls around the stool.
-  const curl = ease(.15, .95, seat)
-  const tip = 24 + 215*curl + 2*step
-  const end = 681 + 8*curl - 11*step - 9*lean
-  const bend = 151 - 127*seat + 39*step - 27*lean
-  const low = 555 + 14*seat
+function tailPose(rise, step) {
+  // Lift the tip before the wheels move. The curl unwinds behind the
+  // hips and only drops its last few inches once the last wheel is clear.
+  const clear = ease(.025, .38, rise) * (1 - ease(.71, .955, rise))
+  const curl = 1 - ease(.075, .79, rise)
+  return { curl, clear, tip: 24 + 215*curl + 2*step, end: 681 + 8*curl - 11*step - 57*clear }
+}
+
+function tail({ ctx, path, gradient, swatch }, { seat, step, tail }, x, y) {
+  const { curl, clear, tip, end } = tail
+  const bend = 151 - 127*seat + 39*step + 4*clear
+  const low = 555 + 14*seat - 19*clear
   const side = (up, down, out) => lerp(up, down, curl) + (out-up)*step
-  const sweep = ease(.04, .30, curl) * (1 - ease(.45, .90, curl))
+  const sweep = Math.sin(Math.PI * curl)
   const turn = Math.atan2(low-end, bend+33-tip)
   const arc = (rest, moving) => lerp(rest, moving, sweep)
-  const innerX = arc(side(179,86,216), tip+46*Math.cos(turn)-16*Math.sin(turn))
-  const outerX = arc(side(38,113,53), tip+46*Math.cos(turn)+16*Math.sin(turn))
-  const edge = `C${innerX} ${arc(side(701,672,731),end-52)}
-    ${bend+36+13*sweep} ${low+51+9*step-10*sweep} ${bend+71-6*seat} ${low-23+27*seat}`
+  const innerX = arc(side(179,86,216), tip+48*Math.cos(turn)-22*Math.sin(turn))
+  const outerX = arc(side(38,113,53), tip+48*Math.cos(turn)+22*Math.sin(turn))
+  const edge = `C${innerX} ${arc(side(701,672,731)-48*clear,end-33)}
+    ${bend+36+7*sweep} ${low+51+9*step-10*sweep-4*clear} ${bend+71-6*seat} ${low-23+27*seat}`
+  const point = `${tip+25-37*curl} ${end-2-5*curl-5*sweep}`
   ctx.save()
   const outline = `M${x+3} ${y-3+9*step}
     C${x-73-9*step} ${y+54} ${bend+17-17*seat+18*step} ${low-87} ${bend} ${low}
-    C${bend-30+30*seat-33*step+14*sweep} ${low+132-32*lean-37*sweep}
-     ${outerX} ${arc(side(642,715,608),end-36)} ${tip} ${end}
-    Q${tip+3-9*curl} ${end+2-8*curl} ${tip+25-37*curl} ${end-2-5*curl}
+    C${bend-30+30*seat-33*step+14*sweep} ${low+132-40*clear-28*sweep}
+     ${outerX} ${arc(side(642,715,608)-51*clear,end-27)} ${tip} ${end}
+    Q${tip+3-9*curl} ${end+2-8*curl} ${point}
     ${edge}
-    Q${bend+85} ${low-55} ${x+36} ${y+106-33*lean}Z`
+    Q${bend+85} ${low-55} ${x+36} ${y+106-14*clear}Z`
   path(outline, swatch('sitting', 43, 532, 37, 55))
   ctx.clip(new Path2D(outline))
   path(outline, gradient(bend, 457, 144, 130, '#8f2f08ad', '#e5690800', '#91240180'))
@@ -34,7 +40,7 @@ function tail({ ctx, path, gradient, swatch }, { seat, step, lean }, x, y) {
   path(outline, gradient(x, y+94, -65, -12, '#7b21019c', '#9d28003d', '#a8380100'))
   path(outline, null, '#9530022a', 11)
   path(outline, null, '#8d2b0359', 3)
-  path(`M${tip+25-37*curl} ${end-2-5*curl} ${edge}`, null, '#6d260aba', 6)
+  path(`M${point} ${edge}`, null, '#6d260aba', 6)
   ctx.restore()
 }
 
@@ -68,36 +74,55 @@ function cuff({ ctx, print }, x, y, angle, width) {
   ctx.restore()
 }
 
-function legs(pen, { seat, step, lean }, x, y, waist) {
+// The prints put each seated heel about a foot-width farther out. Tuck
+// one foot at a time with the weight still on the stool. From push-off
+// to standing the shins, cuffs and soles all share fixed ground contacts.
+function feetPose(rise, step) {
+  const far = 1 - ease(.005, .135, rise)
+  const near = 1 - ease(.135, .30, rise)
+  const lift = t => 4*t*(1-t)
+  return {
+    forward: near,
+    rear: 266 + 39*far + 115*step,
+    rearY: 598 - 15*lift(far) - 30*Math.sin(Math.PI*step),
+    rearAngle: .02 + .12*far - .14*step,
+    ankle: 229 + 50*near + 35*step,
+    hem: 598 - 16*lift(near),
+    angle: .06 + .12*near + .27*step,
+    width: 68 - 4*near,
+    scale: .96 + .04*near - .1*step,
+  }
+}
+
+function legs(pen, { seat, step, lean, joint, feet }, x, y, waist) {
   const { ctx, path, gradient, swatch } = pen
-  const stride = 30 * Math.sin(Math.PI * step)
-  const rear = 266 + 39 * seat + 115 * step
-  const ankle = 229 + 50 * seat + 35 * step - 7 * lean
-  const knee = 236 + 75 * seat + 45 * step + 14 * lean
-  const joint = 485 + 38 * seat + 31 * step - 9 * lean
-  const width = 68 - 4*seat
-  const angle = .06 + .12 * seat + .27 * step
+  const { rear, rearY, rearAngle, ankle, hem, angle, width, scale } = feet
+  const tuck = seat*(1-feet.forward)
+  const knee = 236 + 45*step + (75*seat - 23*tuck)*ease(0, .61, seat)
   const cloth = swatch('standing', 251, 430, 52, 77)
-  foot(pen, rear, 598 - stride, .02 + .12 * seat - .14 * step, .93 + .07 * step, true)
+  foot(pen, rear, rearY, rearAngle, .93 + .07 * step, true)
   const back = `M${waist-4} ${y-7+56*seat}
-    C${waist+112*seat} ${y+82*seat} ${rear+77+14*seat} 510 ${rear+45} ${598-stride}
-    h-43 L${rear+12-31*step} ${joint-38} L${x+15} ${y+37}Z`
+    C${waist+112*seat} ${y+82*seat} ${rear+77+14*seat} 510 ${rear+45} ${rearY}
+    h-43 L${rear+12-31*step+34*seat} ${joint-38} L${x+15} ${y+37}Z`
   path(back, cloth)
   path(back, gradient(x, y, 147, 87, '#141d23ad', '#20272b36', '#0a0f16a8'))
-  cuff(pen, rear-9, 600-stride, .02-.08*step, 59)
+  cuff(pen, rear-9, rearY+2, .02-.08*step, 59)
 
   // Match the near sole's lower perspective line in the wide stance.
-  foot(pen, ankle, 598 + 5*step, angle, .96 + .04 * seat - .1 * step, false)
+  foot(pen, ankle, hem + 5*step, angle, scale, false)
   const front = ankle + width
-  const hem = 598
-  const thigh = knee - 158 * ease(.07, 1, seat)
+  // Round the crease behind the knee into the back seam as it straightens.
+  const round = Math.sin(Math.PI*seat)
+  const thigh = knee - (164*seat - 23*tuck)*ease(0, .79, seat)
+  const fold = joint - 30*round
   const trousers = `M${x} ${y-2}
-    C${x-51} ${y+70} ${thigh-38*seat-14*lean} ${joint-42+45*seat+18*lean} ${thigh} ${joint+4*seat}
-    Q${thigh+20*seat} ${joint+4*seat} ${knee} ${joint}
-    Q${knee-4*seat} ${joint+19} ${ankle} ${hem-2}
+    C${x-51} ${y+70-22*round} ${thigh-52*seat} ${fold-42+42*seat} ${thigh} ${fold}
+    C${thigh+52*seat*seat} ${fold+42*(1-seat)*seat}
+      ${knee} ${joint-15*round-3*seat} ${knee-4*seat-8*tuck} ${joint+12*seat}
+    Q${knee-6*seat-24*tuck} ${joint+19+16*seat} ${ankle} ${hem-2}
     L${front-8} ${hem-2}
-    C${336+70*seat+42*step+35*lean} ${503-11*seat+42*step}
-    ${362+34*seat+88*step+50*lean} ${452-7*seat+6*step}
+    C${336+70*seat+42*step-28*tuck} ${503-11*seat+42*step}
+    ${362+34*seat+88*step+6*lean} ${452-7*seat+6*step}
     ${waist} ${y+49*seat} L${waist-27} ${y}Z`
   path(trousers, cloth)
   ctx.save()
@@ -105,9 +130,9 @@ function legs(pen, { seat, step, lean }, x, y, waist) {
   path(trousers, gradient(x-35, y, 115, 158, '#0f171da6', '#3c434725', '#040b1580'))
   path(trousers, null, '#0e121c3d', 19)
   const seam = '#b7b28bcc'
-  path(`M${x+66} ${y+5}Q${x+54} ${y+55} ${x+2} ${y+63}`, null, seam)
-  path(`M${waist-8} ${y+22+28*seat} C${waist+75*seat-10} ${y+78}
-    ${front+33+13*seat+24*lean} 527 ${front-6} ${hem}`, null, '#98997a')
+  path(`M${x+66+6*seat} ${y+5+50*seat}Q${x+54} ${y+55-17*seat} ${x+2} ${y+63-8*seat}`, null, seam)
+  path(`M${waist-8} ${y+22+28*seat} C${waist+103*seat-10} ${y+78-24*seat}
+    ${front+33+12*seat+5*tuck} ${527-30*seat} ${front-6-12*seat} ${hem}`, null, '#98997a')
   if (seat > 0) {
     ctx.globalAlpha = seat
     const rim = ctx.createRadialGradient(waist, y+30, 0, waist, y+30, 96)
@@ -115,9 +140,9 @@ function legs(pen, { seat, step, lean }, x, y, waist) {
     rim.addColorStop(.55, '#c2a88317')
     rim.addColorStop(1, '#be946400')
     path(trousers, rim)
-    path(`M${x+9} ${y+58}Q${x+46} ${y+38} ${waist-5} ${y+50}
+    path(`M${x+72} ${y+55}Q${x+86} ${y+49} ${waist-8} ${y+50}
       M${knee-7} ${joint+4}q2 -23 27 -35m-19 20q10 -11 29 -15`, null, '#c0b488df')
-    path(`M${x-15} ${y+51}q42 -19 82 1q-56 -10 -82 -1M${x+11} ${y+69}q23 -21 61 -21q-36 4 -61 21`, '#959373c2')
+    path(`M${x+11} ${y+69}q23 -21 61 -21q-36 4 -61 21`, '#959373c2')
   }
   ctx.restore()
   cuff(pen, ankle-5, hem-2, angle * .46, width+4)
@@ -254,22 +279,31 @@ function overalls(pen, pose, x, y, waist, shoulder, top, head) {
 // Solve joint positions from the two tracks alone. A reversal can start
 // on this exact drawing without carrying a second clock for the expression.
 export function bodyPose(keys) {
-  const { seat, stretch } = keys
-  const step = ease(.04, .69, stretch)
+  const { stretch } = keys
+  // The rise includes the preparation and follow-through. Only unfold
+  // the seated silhouette once the second foot has taken the weight.
+  const rise = 1 - keys.seat
+  const seat = 1 - ease(.30, .855, rise)
+  const pressure = 1 - ease(.30, .415, rise)
+  // Keep the rear sole down through the push off the seat, or plant it
+  // before the hips drop back. The standing stretch keeps its full stride.
+  const step = ease(.04 + .14*ease(0, .35, keys.seat), .69, stretch)
   const lift = ease(.24, .90, stretch)
-  const lean = Math.sin(seat * Math.PI)
+  const lean = ease(.005, .36, rise) * (1 - ease(.36, .90, rise))
   const dip = Math.sin(Math.PI * ease(0, .54, stretch))
-  const shoulder = 291 - 66 * seat + 37 * step + 18 * lean
-  const top = 264 + 60 * seat - 15 * lift + 6 * lean + 14 * dip
-  const pose = { seat, stretch, step, lift, lean, dip, shoulder, top, keys }
+  const shoulder = 291 - 66 * seat + 37 * step + 30 * lean
+  const top = 264 + 60 * seat - 15 * lift + 8 * lean + 14 * dip
+  const hip = 258 - 98 * seat + 74 * step + 11 * lean
+  const waist = 364 - 83 * seat + 98 * step + 11 * lean
+  const belt = 354 + 45 * seat + 13 * step + 3 * lean + 10 * dip
+  const joint = 485 + 38*seat + 31*step - 15*Math.sin(Math.PI*seat)
+  const pose = { rise, seat, stretch, step, lift, lean, dip, shoulder, top, hip, waist, belt,
+    joint, pressure, feet: feetPose(rise, step), tail: tailPose(rise, step), ...furniturePose(rise, stretch), keys }
   return { ...pose, head: headPose(pose), arms: stretchPose(pose) }
 }
 
 export function drawRoo(pen, pose) {
-  const { seat, step, lean, dip, shoulder, top, head } = pose
-  const hip = 258 - 98 * seat + 74 * step
-  const waist = 364 - 83 * seat + 98 * step
-  const belt = 354 + 45 * seat + 13 * step + 24 * lean + 10 * dip
+  const { hip, waist, belt, shoulder, top, head } = pose
   tail(pen, pose, hip, belt)
   legs(pen, pose, hip, belt, waist)
   pen.ctx.save()
